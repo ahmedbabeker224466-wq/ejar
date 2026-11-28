@@ -82,6 +82,19 @@ test('import: missing columns, bad rows and junk files are explained', () => {
   assert.ok(bad.errors.length >= 2);
 });
 
+test('home agenda: day headings and grouping, late items first on today', () => {
+  const dash = require('../services/officeDashboard');
+  assert.equal(dash.dayLabel('2026-11-28', '2026-11-28'), 'اليوم');
+  assert.equal(dash.dayLabel('2026-11-29', '2026-11-28'), 'غداً');
+  assert.equal(dash.dayLabel('2026-12-03', '2026-11-28'), 'الخميس 3 ديسمبر');
+  const groups = dash.groupAgenda([
+    { kind: 'due', day: '2026-12-03' },
+    { kind: 'task', day: '2026-11-20' },
+    { kind: 'late', day: '2026-11-28' },
+  ], '2026-11-28');
+  assert.deepEqual(groups.map((g) => [g.label, g.items.map((i) => i.kind)]), [['اليوم', ['late', 'task']], ['الخميس 3 ديسمبر', ['due']]]);
+});
+
 let db;
 let http;
 let fx;

@@ -1,4 +1,4 @@
-<p class="back-link"><a href="/admin/blog"><%= dir === 'rtl' ? '→' : '←' %> <%= __("المدونة") %></a></p>
+<p class="back-link"><a href="/admin/blog"><svg class="back-link__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><%= __("المدونة") %></a></p>
 <div class="page-head"><h1><%= __(post ? post.title : __('مقال جديد')) %></h1></div>
 <form method="post" action="<%= __(post ? '/admin/blog/' + post.id : '/admin/blog') %>" enctype="multipart/form-data" class="form-card" novalidate>
   <% if (!post) { %>

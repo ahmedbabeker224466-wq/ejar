@@ -1,5 +1,5 @@
 <nav class="ac-month" aria-label="<%= __("اختيار الشهر") %>">
-  <a class="btn btn--secondary btn--small" href="<%= __(navBase) %>?month=<%= __(nav.prev) %>" aria-label="<%= __("الشهر السابق") %>"><%= dir === 'rtl' ? '→' : '←' %> <%= __(monthName(nav.prev)) %></a>
+  <a class="btn btn--secondary btn--small" href="<%= __(navBase) %>?month=<%= __(nav.prev) %>" aria-label="<%= __("الشهر السابق") %>"><svg class="back-link__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><%= __(monthName(nav.prev)) %></a>
   <strong><%= __(monthLabel(period)) %></strong>
   <% if (nav.next) { %><a class="btn btn--secondary btn--small" href="<%= __(navBase) %>?month=<%= __(nav.next) %>" aria-label="<%= __("الشهر التالي") %>"><%= __(monthName(nav.next)) %> <%= dir === 'rtl' ? '←' : '→' %></a><% } else { %><span class="ac-month__spacer"></span><% } %>
 </nav>

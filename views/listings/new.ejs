@@ -1,18 +1,33 @@
-<p class="back-link"><a href="/office/listings"><%= dir === 'rtl' ? '→' : '←' %> <%= __("الإعلانات") %></a></p>
+<p class="back-link"><a href="/office/listings"><svg class="back-link__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><%= __("الإعلانات") %></a></p>
 <div class="page-head"><h1><%= __("إعلان جديد") %></h1></div>
 <% if (error) { %><div class="flash flash--danger" role="alert"><%= __(error) %></div><% } %>
 <% if (units.length) { %>
-  <form method="post" action="/office/listings" class="form-card" novalidate>
-    <div class="field">
-      <label for="unit_id"><%= __("الوحدة الشاغرة") %></label>
-      <select id="unit_id" name="unit_id" class="select" required>
-        <option value=""><%= __("اختر الوحدة") %></option>
-        <% units.forEach(function (u) { %><option value="<%= __(u.id) %>" <%= __(String(u.id) === unitId ? 'selected' : '') %>><%= __(u.label) %> — <%= __(types[u.unit_type] || __('عقار')) %> — <%= __(u.city) %></option><% }) %>
-      </select>
-      <p class="field-hint"><%= __("اسم الوحدة يظهر لك فقط ولا يظهر في الإعلان العام.") %></p>
-    </div>
-    <button type="submit" class="btn btn--primary btn--large btn--block"><%= __("إنشاء مسودة") %></button>
-  </form>
+  <section class="card nl-card">
+    <ol class="nl-steps" aria-label="<%= __("خطوات نشر الإعلان") %>">
+      <li class="is-now"><strong><span class="cform__n">1</span><%= __("اختر الوحدة") %></strong><%= __("من وحداتك الشاغرة.") %></li>
+      <li><strong><span class="cform__n">2</span><%= __("أكمل الإعلان") %></strong><%= __("الحي والوصف والصور ورقم الترخيص.") %></li>
+      <li><strong><span class="cform__n">3</span><%= __("انشر") %></strong><%= __("يظهر للزوار 60 يوماً.") %></li>
+    </ol>
+    <form method="post" action="/office/listings" novalidate>
+      <div class="field">
+        <label for="unit_id"><%= __("الوحدة الشاغرة") %></label>
+        <select id="unit_id" name="unit_id" class="select" required>
+          <option value=""><%= __("اختر الوحدة") %></option>
+          <% units.forEach(function (u) { %><option value="<%= __(u.id) %>" <%= __(String(u.id) === unitId ? 'selected' : '') %>><%= __(u.label) %> · <%= __(types[u.unit_type] || __('عقار')) %> · <%= __(u.city) %></option><% }) %>
+        </select>
+        <p class="field-hint"><%= __("اسم الوحدة يظهر لك فقط ولا يظهر في الإعلان العام.") %></p>
+      </div>
+      <button type="submit" class="btn btn--primary btn--large"><%= __("إنشاء مسودة") %></button>
+    </form>
+  </section>
 <% } else { %>
-  <p class="empty-state"><%= __("لا توجد وحدات شاغرة بدون إعلان. أضف وحدة من") %> <a href="/office/units/new"><%= __("العقارات والوحدات") %></a>.</p>
+  <section class="card nl-empty">
+    <span class="nl-empty__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M10 21v-5h4v5"/></svg></span>
+    <h2><%= __("لا توجد وحدة شاغرة للإعلان") %></h2>
+    <p><%= __("الإعلان يُنشأ من وحدة شاغرة ليس لها إعلان. أضف وحدة جديدة، أو انتظر حتى تُخلى وحدة مؤجرة.") %></p>
+    <div class="row-actions">
+      <a href="/office/units/new" class="btn btn--primary"><%= __("إضافة وحدة") %></a>
+      <a href="/office/units?status=vacant" class="btn btn--secondary"><%= __("الوحدات الشاغرة") %></a>
+    </div>
+  </section>
 <% } %>

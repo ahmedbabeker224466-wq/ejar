@@ -1,6 +1,6 @@
 <div class="page-head ac-head">
   <div><h1><%= __("حسابات الملّاك") %></h1><p class="muted"><%= __("الرصيد") %> = <%= __("ما يحتفظ به المكتب لكل مالك حتى نهاية الشهر المختار. عمولة المكتب") %> <%= __(percent) %>%.</p></div>
-  <div class="ac-actions"><a class="btn btn--secondary" href="/office/accounting?month=<%= __(period) %>"><%= dir === 'rtl' ? '→' : '←' %> <%= __("المحاسبة") %></a><a class="btn btn--primary" href="/office/accounting/new?kind=owner_payout">+ <%= __("تحويل إلى مالك") %></a></div>
+  <div class="ac-actions"><a class="btn btn--secondary" href="/office/accounting?month=<%= __(period) %>"><svg class="back-link__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><%= __("المحاسبة") %></a><a class="btn btn--primary" href="/office/accounting/new?kind=owner_payout">+ <%= __("تحويل إلى مالك") %></a></div>
 </div>
 <%- include('_monthnav', { navBase: '/office/accounting/owners', period }) %>
 <section class="card">

@@ -10,6 +10,8 @@
   <div class="flash flash--success" role="status"><%= __("تم حفظ بيانات المكتب.") %></div>
 <% } %>
 
+<div class="st-grid">
+<div class="st-main">
 <section class="card form-card" id="office">
   <h2><%= __("بيانات المكتب") %></h2>
   <% if (canEditOffice) { %>
@@ -30,28 +32,6 @@
     <p class="muted"><%= __("تعديل بيانات المكتب متاح لمالك المكتب ومديره فقط.") %></p>
   <% } %>
 </section>
-
-<% if (planInfo) { %>
-<section class="card detail-card" id="plan">
-  <h2><%= __("باقتك:") %> <%= __(planInfo.name) %></h2>
-  <% if (planInfo.trial) { %><p class="muted"><%= __("أنت في التجربة المجانية بحدود الباقة الأساسية.") %></p><% } %>
-  <h3><%= __("الحدود والاستخدام") %></h3>
-  <ul class="usage-list">
-    <% planInfo.usage.forEach(function (u) { %>
-      <li class="usage" id="usage-<%= __(u.key) %>">
-        <div class="usage__head"><span><%= __(u.label) %></span>
-          <strong><%= __(u.used) %><%= __(u.limit === null ? __(' (بلا حد)') : __(' من ') + u.limit) %></strong></div>
-        <% if (u.limit !== null) { %><meter class="usage__meter" min="0" max="<%= __(u.limit) %>" value="<%= __(Math.min(u.used, u.limit)) %>" low="<%= __(Math.floor(u.limit * 0.7)) %>" high="<%= __(Math.floor(u.limit * 0.9)) %>" optimum="0"><%= __(u.used) %> / <%= __(u.limit) %></meter><% } %>
-      </li>
-    <% }) %>
-  </ul>
-  <h3><%= __("تشمل باقتك") %></h3>
-  <%- include('../partials/plan-lines', { s: planInfo.spec }) %>
-  <% if (canBilling) { %><p><a href="/office/billing" class="btn btn--secondary"><%= __("الاشتراك وتغيير الباقة") %></a></p><% } %>
-</section>
-<% } %>
-
-
 <% if (link) { %>
 <section class="card form-card" id="office-link">
   <h2><%= __("رابط مكتبك") %></h2>
@@ -88,4 +68,30 @@
 </section>
 <script src="<%= assetUrl('/js/officeLink.js') %>" defer></script>
 <% } %>
+</div>
+<aside class="st-side">
+<% if (planInfo) { %>
+<section class="card detail-card st-plan" id="plan">
+  <h2><%= __("باقتك:") %> <%= __(planInfo.name) %></h2>
+  <% if (planInfo.trial) { %><p class="muted"><%= __("أنت في التجربة المجانية بحدود الباقة الأساسية.") %></p><% } %>
+  <h3><%= __("الحدود والاستخدام") %></h3>
+  <ul class="usage-list">
+    <% planInfo.usage.forEach(function (u) { %>
+      <li class="usage" id="usage-<%= __(u.key) %>">
+        <div class="usage__head"><span><%= __(u.label) %></span>
+          <strong><%= __(u.used) %><%= __(u.limit === null ? __(' (بلا حد)') : __(' من ') + u.limit) %></strong></div>
+        <% if (u.limit !== null) { %><meter class="usage__meter" min="0" max="<%= __(u.limit) %>" value="<%= __(Math.min(u.used, u.limit)) %>" low="<%= __(Math.floor(u.limit * 0.7)) %>" high="<%= __(Math.floor(u.limit * 0.9)) %>" optimum="0"><%= __(u.used) %> / <%= __(u.limit) %></meter><% } %>
+      </li>
+    <% }) %>
+  </ul>
+  <details class="st-more"><summary><%= __("ما تشمله باقتك") %></summary>
+  <%- include('../partials/plan-lines', { s: planInfo.spec }) %>
+  </details>
+  <% if (canBilling) { %><p><a href="/office/billing" class="btn btn--primary"><%= __("الاشتراك وتغيير الباقة") %></a></p><% } %>
+</section>
+<% } %>
+</aside>
+</div>
+
+
 <script src="<%= assetUrl('/js/copy.js') %>" defer></script>

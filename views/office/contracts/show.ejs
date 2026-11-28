@@ -1,29 +1,42 @@
-<p class="back-link"><a href="/office/contracts"><%= dir === 'rtl' ? '→' : '←' %> <%= __("كل العقود") %></a></p>
+<p class="back-link"><a href="/office/contracts"><svg class="back-link__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><%= __("كل العقود") %></a></p>
 
 <% if (message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>
 <% if (error) { %><div class="flash flash--danger" role="alert"><%= __(error) %></div><% } %>
 
-<section class="card detail-card">
-  <div class="page-head">
-    <h1><%= __(contract.unit_label || __('وحدة محذوفة')) %><%= __(contract.tenant_label ? ` · ${contract.tenant_label}` : '') %></h1>
-    <span class="badge badge--stage-<%= __(stage) %>"><%= __(stageLabels[stage]) %></span>
+<% const money0 = (v) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }); %>
+<section class="card detail-card ct-head">
+  <div class="ct-head__top">
+    <div class="ct-head__title">
+      <div class="ct-head__line">
+        <h1><%= __(contract.unit_label || __('وحدة محذوفة')) %><%= __(contract.tenant_label ? ` · ${contract.tenant_label}` : '') %></h1>
+        <span class="badge badge--stage-<%= __(stage) %>"><%= __(stageLabels[stage]) %></span>
+      </div>
+      <p class="ct-head__sub">
+        <span><%= __("المالك") %>: <% if (contract.landlord_id) { %><a class="ct-link" href="/office/landlords/<%= __(contract.landlord_id) %>"><%= __(contract.landlord_label) %></a><% } else { %>—<% } %></span>
+        <span><%= __("الوحدة") %>: <% if (contract.unit_id) { %><a class="ct-link" href="/office/units/<%= __(contract.unit_id) %>"><%= __(contract.unit_label) %></a><% } else { %>—<% } %><%= __(contract.building_name ? ` · ${contract.building_name}` : '') %></span>
+        <% if (contract.contract_number) { %><span><%= __("رقم العقد في إيجار") %>: <bdi dir="ltr"><%= __(contract.contract_number) %></bdi></span><% } %>
+        <span><%= __("التجديد التلقائي") %>: <%= __(described.autoRenew ? __('نعم') : __('لا')) %></span>
+        <% if (contract.renewed_from_id) { %><a class="ct-link" href="/office/contracts/<%= __(contract.renewed_from_id) %>"><%= __("العقد السابق") %></a><% } %>
+        <% if (contract.renewed_to_id) { %><a class="ct-link" href="/office/contracts/<%= __(contract.renewed_to_id) %>"><%= __("العقد الجديد") %></a><% } %>
+      </p>
+    </div>
+    <div class="ct-head__actions">
+      <a href="/office/contracts/<%= __(contract.id) %>/edit" class="btn btn--secondary"><%= __("تعديل") %></a>
+      <% if (canRenew) { %><a href="/office/contracts/<%= __(contract.id) %>/renew" class="btn btn--secondary"><%= __("تجديد") %></a><% } %>
+      <% if (canTerminate) { %><a href="/office/contracts/<%= __(contract.id) %>/terminate" class="btn btn--danger"><%= __("إنهاء العقد") %></a><% } %>
+    </div>
   </div>
-  <dl class="details">
-    <dt><%= __("المالك") %></dt><dd><% if (contract.landlord_id) { %><a href="/office/landlords/<%= __(contract.landlord_id) %>"><%= __(contract.landlord_label) %></a><% } else { %>—<% } %></dd>
-    <dt><%= __("الوحدة") %></dt><dd><% if (contract.unit_id) { %><a href="/office/units/<%= __(contract.unit_id) %>"><%= __(contract.unit_label) %></a><% } else { %>—<% } %><%= __(contract.building_name ? ` · ${contract.building_name}` : '') %></dd>
-    <% if (contract.contract_number) { %><dt><%= __("رقم العقد في إيجار") %></dt><dd dir="ltr"><%= __(contract.contract_number) %></dd><% } %>
-    <dt><%= __("البداية") %></dt><dd><span dir="ltr"><%= __(contract.start_date) %></span> <span class="muted nowrap">(<%= __(hijri.start) %> <%= __("تقريبي)") %></span></dd>
-    <dt><%= __("النهاية") %></dt><dd><span dir="ltr"><%= __(contract.end_date) %></span> <span class="muted nowrap">(<%= __(hijri.end) %> <%= __("تقريبي)") %></span></dd>
-    <dt><%= __("التجديد التلقائي") %></dt><dd><%= __(described.autoRenew ? __('نعم') : __('لا')) %></dd>
-    <% if (contract.renewed_from_id) { %><dt><%= __("تجديد لعقد") %></dt><dd><a href="/office/contracts/<%= __(contract.renewed_from_id) %>"><%= __("العقد السابق") %></a></dd><% } %>
-    <% if (contract.renewed_to_id) { %><dt><%= __("جُدِّد إلى") %></dt><dd><a href="/office/contracts/<%= __(contract.renewed_to_id) %>"><%= __("العقد الجديد") %></a></dd><% } %>
-  </dl>
+  <ul class="ct-facts">
+    <li><span><%= __("الإيجار السنوي") %></span><strong><%= __(money0(contract.annual_rent)) %> <small><%= __("ريال") %></small></strong></li>
+    <li><span><%= __("طريقة الدفع") %></span><strong><%= __(frequencyLabels[contract.payment_frequency] || '—') %></strong></li>
+    <li class="is-good"><span><%= __("المدفوع") %></span><strong><%= __(money0(totals.paid)) %> <small><%= __("ريال") %></small></strong></li>
+    <% if (lateHalalas > 0) { %>
+      <li class="is-bad"><span><%= __("متأخر الآن") %></span><strong><%= __(fmt(lateHalalas).replace(/\.00$/, '')) %> <small><%= __("ريال") %></small></strong></li>
+    <% } else { %>
+      <li><span><%= __("المتبقي") %></span><strong><%= __(money0(totals.open)) %> <small><%= __("ريال") %></small></strong></li>
+    <% } %>
+  </ul>
   <% if (described.notStarted) { %><p class="muted"><%= __("لم يبدأ العقد بعد.") %></p><% } %>
-  <div class="button-row">
-    <a href="/office/contracts/<%= __(contract.id) %>/edit" class="btn btn--secondary"><%= __("تعديل") %></a>
-    <% if (canRenew) { %><a href="/office/contracts/<%= __(contract.id) %>/renew" class="btn btn--secondary"><%= __("تجديد") %></a><% } %>
-    <% if (canTerminate) { %><a href="/office/contracts/<%= __(contract.id) %>/terminate" class="btn btn--secondary"><%= __("إنهاء العقد") %></a><% } %>
-  </div>
 </section>
 
 
@@ -36,6 +49,22 @@
     <a href="#tab-more" class="ctabs__tab" role="tab" data-tab="more"><%= __("المحادثة والسجل") %></a>
   </nav>
   <div class="ctabs__panel" id="tab-summary" data-panel="summary" role="tabpanel">
+<section class="card detail-card ct-track">
+  <div class="ct-track__head"><h2><%= __("مسار العقد") %></h2><% if (track.months) { %><span class="muted"><%= __(lang === 'en' ? `${track.months}-month term` : `مدة العقد ${track.months} شهراً`) %></span><% } %></div>
+  <div class="ct-track__bar" role="img" aria-label="<%= __("موضع اليوم بين بداية العقد ونهايته") %>">
+    <span class="ct-track__fill pct-w-<%= track.today %>"></span>
+    <% if (running) { %><span class="ct-mark ct-mark--rent pos-<%= track.rentChange %>" title="<%= __("آخر موعد لطلب تغيير الإيجار") %>"></span>
+    <span class="ct-mark ct-mark--notice pos-<%= track.notice %>" title="<%= __("آخر موعد لإشعار عدم التجديد") %>"></span>
+    <span class="ct-mark ct-mark--today pos-<%= track.today %>"></span><% } %>
+  </div>
+  <div class="ct-track__ends"><span><%= __("البداية") %> <b dir="ltr"><%= __(contract.start_date) %></b> <small class="nowrap">(<%= __(hijri.start) %> <%= __("تقريبي)") %></small></span><span><%= __("النهاية") %> <b dir="ltr"><%= __(contract.end_date) %></b> <small class="nowrap">(<%= __(hijri.end) %> <%= __("تقريبي)") %></small></span></div>
+  <ul class="ct-legend">
+    <li><i class="ct-mark--today"></i><%= __("اليوم") %></li>
+    <li><i class="ct-mark--rent"></i><%= __("طلب تغيير الإيجار") %> <b dir="ltr"><%= __(described.rentChangeDeadline) %></b></li>
+    <li><i class="ct-mark--notice"></i><%= __("إشعار عدم التجديد") %> <b dir="ltr"><%= __(described.noticeDeadline) %></b></li>
+  </ul>
+</section>
+
 <section class="card detail-card">
   <h2><%= __("المواعيد") %></h2>
   <ul class="deadlines">
@@ -82,9 +111,16 @@
     <h2><%= __("الدفعات") %> (<%= __(payments.length) %>)</h2>
     <a href="/office/contracts/<%= __(contract.id) %>/receipt" class="btn btn--secondary btn--small"><%= __("كشف قابل للطباعة") %></a>
   </div>
+  <% const mNames = lang === 'en' ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+     const nextOpen = payments.find(function (q) { return ['due', 'tenant_reported'].includes(q.shownStatus); }); %>
+  <ol class="pay-tiles" aria-label="<%= __("الدفعات حسب الشهر") %>">
+    <% payments.forEach(function (p) { const st = p.partial ? 'partial' : (nextOpen && p.id === nextOpen.id ? 'next' : p.shownStatus); %>
+      <li><a class="pay-tile pay-tile--<%= st %>" href="#pay-<%= p.id %>"><b><%= mNames[Number(String(p.due_date).slice(5, 7)) - 1] %></b><span><%= __(st === 'next' ? __('التالية') : st === 'partial' ? __('جزئية') : paymentLabels[p.shownStatus]) %></span></a></li>
+    <% }) %>
+  </ol>
   <ul class="payments">
     <% payments.forEach(function (p, i) { %>
-      <li class="payment">
+      <li class="payment" id="pay-<%= p.id %>">
         <div class="payment__head">
           <span><%= __("دفعة") %> <%= __(i + 1) %> · <span dir="ltr"><%= __(p.due_date) %></span></span>
           <strong><%= __(Number(p.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })) %> <%= __("ريال") %></strong>

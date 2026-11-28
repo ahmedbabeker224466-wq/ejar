@@ -99,6 +99,8 @@ function mountCenter(target, base, guard) {
       kindLabels: notifications.KIND_LABELS,
       home: auth.homeFor(req.user.role),
       rows: list.rows.map((n) => ({ ...n, at: riyadhNow(new Date(n.created_at)).slice(0, 16) })),
+      todayDay: require('../services/contractDates').riyadhDate(new Date()),
+      yesterdayDay: require('../services/contractDates').addDays(require('../services/contractDates').riyadhDate(new Date()), -1),
       back: listUrl(kind, list.page, res.locals.areaAs),
       prevUrl: list.page > 1 ? listUrl(kind, list.page - 1, res.locals.areaAs) : null,
       nextUrl: list.page < list.pages ? listUrl(kind, list.page + 1, res.locals.areaAs) : null,

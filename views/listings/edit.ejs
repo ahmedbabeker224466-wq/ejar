@@ -1,4 +1,4 @@
-<p class="back-link"><a href="/office/listings"><%= dir === 'rtl' ? '→' : '←' %> <%= __("الإعلانات") %></a></p>
+<p class="back-link"><a href="/office/listings"><svg class="back-link__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><%= __("الإعلانات") %></a></p>
 <div class="page-head"><h1><%= __(listing.title) %></h1>
   <span class="badge badge--listing-<%= __(listing.status) %>"><%= __(statusLabels[listing.status]) %></span></div>
 <% if (notice) { %><div class="flash flash--<%= __(notice[0]) %>" role="status"><%= __(notice[1]) %></div><% } %>

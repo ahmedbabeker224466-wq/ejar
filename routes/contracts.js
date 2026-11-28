@@ -380,7 +380,17 @@ async function renderDetail(req, res, { status = 200, error = null } = {}) {
   const sums = paymentEntries.totalsOf(history);
   const events = await contracts.eventsFor(db.pool, req.office.id, contract.id);
   const running = engine.LIVE_STAGES.includes(contract.status);
+  const lateHalalas = history.filter((p) => p.shownStatus === 'late').reduce((n, p) => n + p.remainingHalalas, 0);
+  const pos = (d) => engine.termProgress(contract, d);
+  const track = {
+    today: pos(day),
+    rentChange: pos(described.rentChangeDeadline),
+    notice: pos(described.noticeDeadline),
+    months: engine.termMonths(contract.start_date, contract.end_date),
+  };
   return res.status(status).render('office/contracts/show', {
+    lateHalalas,
+    track,
     title: contract.unit_label ? `عقد ${contract.unit_label}` : 'عقد',
     contract,
     described,

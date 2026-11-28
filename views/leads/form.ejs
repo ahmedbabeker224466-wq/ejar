@@ -1,4 +1,4 @@
-<div class="page-head"><h1><%= __(lead ? __('بيانات العميل') : __('عميل جديد')) %></h1><a class="btn btn--secondary btn--small" href="/office/leads"><%= dir === 'rtl' ? '→' : '←' %> <%= __("العملاء المحتملون") %></a></div>
+<div class="page-head"><h1><%= __(lead ? __('بيانات العميل') : __('عميل جديد')) %></h1><a class="btn btn--secondary btn--small" href="/office/leads"><svg class="back-link__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><%= __("العملاء المحتملون") %></a></div>
 <% if (locals.message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>
 <% if (lead) { %>
   <section class="card">

@@ -20,20 +20,161 @@
   const pct = (n) => u.total ? Math.round(Number(n) / u.total * 100) : 0;
   const actionTotal = board.length + pendingContracts.length;
 %>
+<% const todayItems = (agenda[0] && agenda[0].label === 'اليوم') ? agenda[0].items.length : 0; %>
 <div class="dh-head">
   <div>
     <% if (dayLabel) { %><p class="dh-head__hi"><%= dayLabel %></p><% } %>
-    <h1 class="office-title"><%= __("أهلاً بك في") %> <%= __(office.name) %></h1>
+    <h1 class="office-title"><%= firstName ? (lang === 'en' ? `Good day, ${firstName}` : `أهلاً ${firstName}`) : __("أهلاً بك") %></h1>
+    <p class="dh-head__sum"><%= todayItems ? (lang === 'en' ? `${todayItems} things need you today.` : `عندك اليوم ${todayItems} ${todayItems === 1 ? 'عمل' : todayItems === 2 ? 'عملان' : todayItems <= 10 ? 'أعمال' : 'عملاً'}.`) : __("لا شيء عاجل اليوم.") %><% if (counts.latePayments) { %> <%= lang === 'en' ? `${counts.latePayments} late payments.` : `ودفعات متأخرة: ${counts.latePayments}.` %><% } %></p>
   </div>
   <div class="dh-quick">
-    <% if (can('contracts')) { %><a class="btn btn--primary" href="/office/contracts/new"><%- svg('plus') %><%= __("إضافة عقد") %></a><% } %>
     <% if (can('units')) { %><a class="btn btn--secondary" href="/office/units/new"><%= __("إضافة وحدة") %></a><% } %>
     <% if (can('landlords')) { %><a class="btn btn--secondary" href="/office/landlords/new"><%= __("إضافة مالك") %></a><% } %>
+    <% if (can('contracts')) { %><a class="btn btn--dark" href="/office/contracts/new"><%- svg('plus') %><%= __("إضافة عقد") %></a><% } %>
   </div>
 </div>
 
+<section class="dh-kpis" aria-label="<%= __("أرقام المكتب") %>">
+  <a class="dh-kpi dh-kpi--blue" href="/office/contracts">
+    <span class="dh-kpi__icon"><%- svg('contract') %></span>
+    <p class="stat__value"><%= __(counts.activeContracts) %></p>
+    <p class="stat__label"><%= __("عقود سارية") %></p>
+  </a>
+  <a class="dh-kpi<%= counts.deadline90 > 0 ? ' dh-kpi--warn' : '' %>" href="/office/contracts?stage=action">
+    <span class="dh-kpi__icon"><%- svg('clock') %></span>
+    <p class="stat__value"><%= __(counts.deadline90) %></p>
+    <p class="stat__label"><%= __("موعد القرار خلال 90 يوماً") %></p>
+  </a>
+  <a class="dh-kpi<%= counts.latePayments > 0 ? ' dh-kpi--bad' : '' %>" href="<%= can('payments.read') ? '/office/payments' : '/office/contracts' %>">
+    <span class="dh-kpi__icon"><%- svg('card') %></span>
+    <p class="stat__value"><%= __(counts.latePayments) %></p>
+    <p class="stat__label"><%= __("دفعات متأخرة") %></p>
+    <% if (counts.latePayments > 0) { %><p class="stat__sub"><%= __(fmt(counts.lateTotal)) %> <%= __("ريال") %></p><% } %>
+  </a>
+  <a class="dh-kpi dh-kpi--good" href="/office/units?status=vacant">
+    <span class="dh-kpi__icon"><%- svg('home') %></span>
+    <p class="stat__value"><%= __(u.vacant) %></p>
+    <p class="stat__label"><%= __("وحدات شاغرة") %></p>
+  </a>
+  <a class="dh-kpi<%= counts.openMaintenance > 0 ? ' dh-kpi--warn' : '' %>" href="<%= can('maintenance') ? '/office/maintenance' : '/office' %>">
+    <span class="dh-kpi__icon"><%- svg('wrench') %></span>
+    <p class="stat__value"><%= __(counts.openMaintenance) %></p>
+    <p class="stat__label"><%= __("طلبات صيانة مفتوحة") %></p>
+  </a>
+  <% if (can('landlords')) { %>
+    <a class="dh-kpi" href="/office/landlords">
+      <span class="dh-kpi__icon"><%- svg('person') %></span>
+      <p class="stat__value"><%= __(counts.landlordsActive) %></p>
+      <p class="stat__label"><%= __("الملّاك") %></p>
+    </a>
+  <% } %>
+</section>
+
+<div class="dh-main">
+  <div class="dh-col dh-col--wide">
+    <section class="dh-panel dh-agenda" aria-labelledby="dh-agenda">
+      <div class="dh-panel__head">
+        <h2 id="dh-agenda"><%= __("أجندة العمل") %></h2>
+        <% if (can('tasks')) { %><nav class="seg seg--small" aria-label="<%= __("تصفية الأجندة") %>"><a class="seg__item" href="/office" <%- agendaMine ? '' : 'aria-current="page"' %>><%= __("الكل") %></a><a class="seg__item" href="/office?agenda=mine" <%- agendaMine ? 'aria-current="page"' : '' %>><%= __("مهامي") %></a></nav><% } %>
+      </div>
+      <% if (agenda.length) { %>
+        <% agenda.forEach(function (g) { %>
+          <h3 class="ag-day"><%= __(g.label) %></h3>
+          <ul class="ag-list">
+            <% g.items.forEach(function (it) { %>
+              <li class="ag-row ag-row--<%= it.tone %>">
+                <span class="ag-dot" aria-hidden="true"></span>
+                <span class="ag-main"><a class="ag-title" href="<%= it.href %>"><%= __(it.title) %></a><span class="ag-sub"><%= __(it.sub) %></span></span>
+                <span class="ag-side"><% if (it.amount) { %><strong><%= __(Number(it.amount / 100).toLocaleString('en-US')) %></strong> <%= __("ريال") %><% } %></span>
+                <span class="ag-act">
+                  <% if (it.kind === 'late') { %><a class="btn btn--wa btn--small" href="<%= waText(it) %>" target="_blank" rel="noopener noreferrer"><%= __("ذكّر بواتساب") %></a>
+                  <% } else { %><a class="btn btn--secondary btn--small" href="<%= it.href %>"><%= __({ maintenance: __('فتح الطلب'), task: __('فتح المهمة'), decision: __('فتح العقد'), due: __('عرض') }[it.kind]) %></a><% } %>
+                </span>
+              </li>
+            <% }) %>
+          </ul>
+        <% }) %>
+      <% } else { %>
+        <p class="dh-empty"><%- svg('check') %><span><%= __("لا أعمال خلال 30 يوماً. سنعرض هنا الدفعات والمواعيد والطلبات أولاً بأول.") %></span></p>
+      <% } %>
+    </section>
+    <section class="dh-panel" aria-labelledby="dh-action">
+      <div class="dh-panel__head">
+        <div>
+          <h2 id="dh-action"><%= __("يحتاج إجراء") %><% if (actionTotal) { %><span class="dh-count"><%= __(actionTotal) %></span><% } %></h2>
+          <p><%= __("طلبات جديدة من المستأجرين") %>: <strong class="pending-requests"><%= __(pending.requests) %></strong> · <%= __("دفعات بانتظار التأكيد") %>: <strong class="pending-reported"><%= __(pending.reported) %></strong></p>
+        </div>
+      </div>
+      <% if (pendingContracts.length || board.length) { %>
+        <% if (pendingContracts.length) { %>
+          <ul class="dh-rows">
+            <% pendingContracts.forEach(function (c) { %>
+              <li class="dh-row">
+                <span class="dh-row__dot dh-row__dot--req"><%- svg('inbox') %></span>
+                <span class="dh-row__main">
+                  <a class="dh-row__title dh-row__link" href="/office/contracts/<%= __(c.id) %>#feedback"><%= __(c.unit_label || __('وحدة')) %></a>
+                  <span class="dh-row__meta"><%= __([Number(c.requests) ? `${c.requests} طلب جديد` : '', Number(c.reported) ? `${c.reported} دفعة بانتظار التأكيد` : ''].filter(Boolean).join(' · ')) %></span>
+                </span>
+                <a class="btn btn--secondary btn--small" href="/office/contracts/<%= __(c.id) %>#feedback"><%= __("فتح العقد") %></a>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
+        <% if (board.length) { %>
+          <ul class="board">
+            <% board.forEach(function (c) { %>
+              <li class="dh-row">
+                <span class="dh-row__dot dh-row__dot--<%= c.status %>"><%- svg(c.status === 'soon' ? 'clock' : 'alert') %></span>
+                <span class="dh-row__main">
+                  <a class="dh-row__title dh-row__link" href="/office/contracts/<%= __(c.id) %>"><%= __(c.unit_label || __('وحدة')) %></a>
+                  <span class="dh-row__meta"><%= __(c.daysToNotice >= 0 ? `باقي ${c.daysToNotice} يوم على موعد القرار` : `فات موعد القرار منذ ${-c.daysToNotice} يوم`) %></span>
+                </span>
+                <span class="badge badge--stage-<%= __(c.status) %>"><%= __(stageLabels[c.status]) %></span>
+                <a class="btn btn--secondary btn--small" href="/office/contracts/<%= __(c.id) %>"><%= __("فتح العقد") %></a>
+              </li>
+            <% }) %>
+          </ul>
+          <div class="dh-panel__foot"><a href="/office/contracts?stage=action" class="btn btn--secondary btn--small"><%= __("عرض كل العقود التي تحتاج إجراء") %></a></div>
+        <% } %>
+      <% } else { %>
+        <p class="dh-empty empty-state"><%- svg('check') %><span><%= __("لا يوجد ما يحتاج إجراءً الآن. سنعرض هنا العقود التي يقترب موعد قرارها.") %></span></p>
+      <% } %>
+    </section>
+  </div>
+  <div class="dh-col">
+<% if (money) {
+  const monthNamesM = lang === 'en' ? ['January','February','March','April','May','June','July','August','September','October','November','December'] : ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const sarH = (h) => (Number(h) / 100).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const left = Math.max(0, money.current.expected - money.current.collected);
+%>
+      <section class="dh-cash" aria-labelledby="dh-coll">
+        <p class="dh-cash__label" id="dh-coll"><%= __("التحصيل في") %> <%= monthNamesM[Number(money.current.month.slice(5, 7)) - 1] %></p>
+        <p class="dh-cash__value"><strong><%= __(sarH(money.current.collected)) %></strong> <span><%= __("من") %> <%= __(sarH(money.current.expected)) %> <%= __("ريال") %></span></p>
+        <div class="dh-cash__meter" aria-hidden="true"><span class="pct-w-<%= money.current.percent === null ? 0 : money.current.percent %>"></span></div>
+        <p class="dh-cash__note"><%= money.current.percent === null ? __('لا توجد دفعات مستحقة هذا الشهر') : (lang === 'en' ? `${money.current.percent}% collected · ${sarH(left)} SAR left` : `${money.current.percent}% محصّل · المتبقي ${sarH(left)} ريال`) %></p>
+        <a class="dh-cash__link" href="/office/payments?view=upcoming"><%= __("الدفعات القادمة") %>: <%= __(upcoming.count) %> · <%= __(sarH(upcoming.total)) %> <%= __("ريال") %></a>
+      </section>
+<% } %>
+    <% if (can('units')) { %>
+      <section class="dh-panel" aria-labelledby="dh-units">
+        <div class="dh-panel__head">
+          <h2 id="dh-units"><%= __("الوحدات") %></h2>
+          <a href="/office/units" class="btn btn--secondary btn--small"><%= __("عرض الوحدات") %></a>
+        </div>
+        <div class="dh-panel__body units-summary">
+          <p class="dh-occ__big"><strong class="stat__units-total"><%= __(u.total) %></strong> <span><%= __("كل الوحدات") %></span></p>
+          <div class="dh-occ" aria-hidden="true"><span class="is-rented pct-w-<%= pct(u.rented) %>"></span><span class="is-vacant pct-w-<%= pct(u.vacant) %>"></span><span class="is-maint pct-w-<%= pct(u.maintenance) %>"></span></div>
+          <ul class="dh-legend">
+            <li><i class="is-rented"></i><%= __("مؤجرة") %><strong><%= __(u.rented) %></strong></li>
+            <li><i class="is-vacant"></i><%= __("شاغرة") %><strong><%= __(u.vacant) %></strong></li>
+            <li><i class="is-maint"></i><%= __("تحت الصيانة") %><strong><%= __(u.maintenance) %></strong></li>
+          </ul>
+          <% if (u.usageText) { %><p class="dh-limit"><%= __("حد الباقة:") %> <%= __(u.usageText) %></p><% } %>
+        </div>
+      </section>
+    <% } %>
 <% if (setupSteps.length && doneCount < setupSteps.length) { %>
-  <section class="card office-section setup">
+  <section class="dh-panel setup setup--side">
     <div class="setup__head">
       <div>
         <h2><%= __("ابدأ تجهيز مكتبك") %></h2>
@@ -77,156 +218,12 @@
   <script src="<%= assetUrl('/js/tour.js') %>" defer></script>
 <% } %>
 
-<section class="dh-kpis" aria-label="<%= __("أرقام المكتب") %>">
-  <a class="dh-kpi dh-kpi--blue" href="/office/contracts">
-    <span class="dh-kpi__icon"><%- svg('contract') %></span>
-    <p class="stat__value"><%= __(counts.activeContracts) %></p>
-    <p class="stat__label"><%= __("عقود سارية") %></p>
-  </a>
-  <a class="dh-kpi<%= counts.deadline90 > 0 ? ' dh-kpi--warn' : '' %>" href="/office/contracts?stage=action">
-    <span class="dh-kpi__icon"><%- svg('clock') %></span>
-    <p class="stat__value"><%= __(counts.deadline90) %></p>
-    <p class="stat__label"><%= __("موعد القرار خلال 90 يوماً") %></p>
-  </a>
-  <a class="dh-kpi<%= counts.latePayments > 0 ? ' dh-kpi--bad' : '' %>" href="<%= can('payments.read') ? '/office/payments' : '/office/contracts' %>">
-    <span class="dh-kpi__icon"><%- svg('card') %></span>
-    <p class="stat__value"><%= __(counts.latePayments) %></p>
-    <p class="stat__label"><%= __("دفعات متأخرة") %></p>
-    <% if (counts.latePayments > 0) { %><p class="stat__sub"><%= __(fmt(counts.lateTotal)) %> <%= __("ريال") %></p><% } %>
-  </a>
-  <a class="dh-kpi dh-kpi--good" href="/office/units?status=vacant">
-    <span class="dh-kpi__icon"><%- svg('home') %></span>
-    <p class="stat__value"><%= __(u.vacant) %></p>
-    <p class="stat__label"><%= __("وحدات شاغرة") %></p>
-  </a>
-  <a class="dh-kpi<%= counts.openMaintenance > 0 ? ' dh-kpi--warn' : '' %>" href="<%= can('maintenance') ? '/office/maintenance' : '/office' %>">
-    <span class="dh-kpi__icon"><%- svg('wrench') %></span>
-    <p class="stat__value"><%= __(counts.openMaintenance) %></p>
-    <p class="stat__label"><%= __("طلبات صيانة مفتوحة") %></p>
-  </a>
-  <% if (can('landlords')) { %>
-    <a class="dh-kpi" href="/office/landlords">
-      <span class="dh-kpi__icon"><%- svg('person') %></span>
-      <p class="stat__value"><%= __(counts.landlordsActive) %></p>
-      <p class="stat__label"><%= __("الملّاك") %></p>
-    </a>
-  <% } %>
-</section>
 
-<% if (money) {
-  const monthNames = lang === 'en' ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-  const mName = (ym) => monthNames[Number(ym.slice(5, 7)) - 1];
-  const sarH = (h) => (Number(h) / 100).toLocaleString('en-US', { maximumFractionDigits: 0 });
-%>
-<div class="dh-money">
-  <section class="dh-panel" aria-labelledby="dh-coll">
-    <div class="dh-panel__head">
-      <div>
-        <h2 id="dh-coll"><%= __("التحصيل") %></h2>
-        <p><%= __("المحصّل مقابل المستحق، بالريال") %></p>
-      </div>
-      <% if (can('reports')) { %><a href="/office/reports" class="btn btn--secondary btn--small"><%= __("التقارير") %></a><% } %>
-    </div>
-    <div class="dh-panel__body">
-      <div class="dh-coll">
-        <div class="dh-coll__now">
-          <p class="dh-coll__label"><%= __("هذا الشهر") %></p>
-          <p class="dh-coll__value"><strong><%= __(sarH(money.current.collected)) %></strong> <span><%= __("من") %> <%= __(sarH(money.current.expected)) %></span></p>
-          <div class="dh-meter" aria-hidden="true"><span class="pct-w-<%= money.current.percent === null ? 0 : money.current.percent %>"></span></div>
-          <p class="dh-coll__pct"><%= money.current.percent === null ? __('لا توجد دفعات مستحقة هذا الشهر') : `${money.current.percent}% ${lang === 'en' ? 'collected' : 'محصّل'}` %></p>
-        </div>
-        <div class="dh-bars" role="img" aria-label="<%= __("التحصيل في آخر 6 أشهر") %>">
-          <% money.months.forEach(function (m) { %>
-            <div class="dh-bars__col" title="<%= mName(m.month) %>: <%= sarH(m.collected) %> / <%= sarH(m.expected) %>">
-              <div class="dh-bars__pair">
-                <span class="dh-bars__exp pct-h-<%= m.expectedPct %>"></span>
-                <span class="dh-bars__got pct-h-<%= m.collectedPct %>"></span>
-              </div>
-              <span class="dh-bars__m"><%= mName(m.month) %></span>
-            </div>
-          <% }) %>
-        </div>
-      </div>
-      <ul class="dh-key">
-        <li><i class="is-got"></i><%= __("المحصّل") %></li>
-        <li><i class="is-exp"></i><%= __("المستحق") %></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="dh-panel" aria-labelledby="dh-up">
-    <div class="dh-panel__head">
-      <div>
-        <h2 id="dh-up"><%= __("الدفعات القادمة") %></h2>
-        <p><%= __("خلال 30 يوماً") %>: <%= __(upcoming.count) %> · <%= __(sarH(upcoming.total)) %> <%= __("ريال") %></p>
-      </div>
-      <a href="/office/payments" class="btn btn--secondary btn--small"><%= __("كل الدفعات") %></a>
-    </div>
-    <% if (upcoming.rows.length) { %>
-      <ul class="dh-cal">
-        <% upcoming.rows.forEach(function (p) { const d = p.due; %>
-          <li class="dh-row">
-            <span class="dh-date"><b><%= Number(d.slice(8, 10)) %></b><small><%= mName(d) %></small></span>
-            <span class="dh-row__main">
-              <a class="dh-row__title dh-row__link" href="/office/contracts/<%= __(p.contract_id) %>#tab-payments"><%= __(p.unit_label || __('وحدة')) %></a>
-              <span class="dh-row__meta"><%= __(p.tenant_label || '') %></span>
-            </span>
-            <strong class="dh-amt"><%= __(sarH(p.remaining)) %> <small><%= __("ريال") %></small></strong>
-          </li>
-        <% }) %>
-      </ul>
-    <% } else { %>
-      <p class="dh-empty"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg><span><%= __("لا توجد دفعات مستحقة خلال 30 يوماً.") %></span></p>
-    <% } %>
-  </section>
+  </div>
 </div>
-<% } %>
 
-<div class="dh-grid">
-  <div class="dh-col">
-    <section class="dh-panel" aria-labelledby="dh-action">
-      <div class="dh-panel__head">
-        <div>
-          <h2 id="dh-action"><%= __("يحتاج إجراء") %><% if (actionTotal) { %><span class="dh-count"><%= __(actionTotal) %></span><% } %></h2>
-          <p><%= __("طلبات جديدة من المستأجرين") %>: <strong class="pending-requests"><%= __(pending.requests) %></strong> · <%= __("دفعات بانتظار التأكيد") %>: <strong class="pending-reported"><%= __(pending.reported) %></strong></p>
-        </div>
-      </div>
-      <% if (pendingContracts.length || board.length) { %>
-        <% if (pendingContracts.length) { %>
-          <ul class="dh-rows">
-            <% pendingContracts.forEach(function (c) { %>
-              <li class="dh-row">
-                <span class="dh-row__dot dh-row__dot--req"><%- svg('inbox') %></span>
-                <span class="dh-row__main">
-                  <a class="dh-row__title dh-row__link" href="/office/contracts/<%= __(c.id) %>#feedback"><%= __(c.unit_label || __('وحدة')) %></a>
-                  <span class="dh-row__meta"><%= __([Number(c.requests) ? `${c.requests} طلب جديد` : '', Number(c.reported) ? `${c.reported} دفعة بانتظار التأكيد` : ''].filter(Boolean).join(' · ')) %></span>
-                </span>
-                <a class="btn btn--secondary btn--small" href="/office/contracts/<%= __(c.id) %>#feedback"><%= __("فتح العقد") %></a>
-              </li>
-            <% }) %>
-          </ul>
-        <% } %>
-        <% if (board.length) { %>
-          <ul class="board">
-            <% board.forEach(function (c) { %>
-              <li class="dh-row">
-                <span class="dh-row__dot dh-row__dot--<%= c.status %>"><%- svg(c.status === 'soon' ? 'clock' : 'alert') %></span>
-                <span class="dh-row__main">
-                  <a class="dh-row__title dh-row__link" href="/office/contracts/<%= __(c.id) %>"><%= __(c.unit_label || __('وحدة')) %></a>
-                  <span class="dh-row__meta"><%= __(c.daysToNotice >= 0 ? `باقي ${c.daysToNotice} يوم على موعد القرار` : `فات موعد القرار منذ ${-c.daysToNotice} يوم`) %></span>
-                </span>
-                <span class="badge badge--stage-<%= __(c.status) %>"><%= __(stageLabels[c.status]) %></span>
-                <a class="btn btn--secondary btn--small" href="/office/contracts/<%= __(c.id) %>"><%= __("فتح العقد") %></a>
-              </li>
-            <% }) %>
-          </ul>
-          <div class="dh-panel__foot"><a href="/office/contracts?stage=action" class="btn btn--secondary btn--small"><%= __("عرض كل العقود التي تحتاج إجراء") %></a></div>
-        <% } %>
-      <% } else { %>
-        <p class="dh-empty empty-state"><%- svg('check') %><span><%= __("لا يوجد ما يحتاج إجراءً الآن. سنعرض هنا العقود التي يقترب موعد قرارها.") %></span></p>
-      <% } %>
-    </section>
-
+<details class="dh-more" id="sent-box">
+  <summary><%= __("حالة إرسال التذكيرات") %></summary>
     <section class="dh-panel" id="sent" aria-labelledby="dh-sent">
       <div class="dh-panel__head">
         <div>
@@ -282,26 +279,4 @@
         </ul>
       <% } %>
     </section>
-  </div>
-
-  <div class="dh-col">
-    <% if (can('units')) { %>
-      <section class="dh-panel" aria-labelledby="dh-units">
-        <div class="dh-panel__head">
-          <h2 id="dh-units"><%= __("الوحدات") %></h2>
-          <a href="/office/units" class="btn btn--secondary btn--small"><%= __("عرض الوحدات") %></a>
-        </div>
-        <div class="dh-panel__body units-summary">
-          <p class="dh-occ__big"><strong class="stat__units-total"><%= __(u.total) %></strong> <span><%= __("كل الوحدات") %></span></p>
-          <div class="dh-occ" aria-hidden="true"><span class="is-rented pct-w-<%= pct(u.rented) %>"></span><span class="is-vacant pct-w-<%= pct(u.vacant) %>"></span><span class="is-maint pct-w-<%= pct(u.maintenance) %>"></span></div>
-          <ul class="dh-legend">
-            <li><i class="is-rented"></i><%= __("مؤجرة") %><strong><%= __(u.rented) %></strong></li>
-            <li><i class="is-vacant"></i><%= __("شاغرة") %><strong><%= __(u.vacant) %></strong></li>
-            <li><i class="is-maint"></i><%= __("تحت الصيانة") %><strong><%= __(u.maintenance) %></strong></li>
-          </ul>
-          <% if (u.usageText) { %><p class="dh-limit"><%= __("حد الباقة:") %> <%= __(u.usageText) %></p><% } %>
-        </div>
-      </section>
-    <% } %>
-  </div>
-</div>
+</details>

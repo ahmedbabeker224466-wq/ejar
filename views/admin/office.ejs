@@ -1,4 +1,4 @@
-<p class="back-link"><a href="/admin/offices"><%= dir === 'rtl' ? '→' : '←' %> <%= __("المكاتب") %></a></p>
+<p class="back-link"><a href="/admin/offices"><svg class="back-link__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><%= __("المكاتب") %></a></p>
 <div class="page-head"><h1><%= __(office.name) %></h1></div>
 <% if (done) { %><div class="flash flash--success" role="status"><%= __(done) %></div><% } %>
 <% if (error) { %><div class="flash flash--danger" role="alert"><%= __(error) %></div><% } %>

@@ -1,5 +1,5 @@
 <article class="card prose">
-  <p class="back-link"><a href="/blog"><%= dir === 'rtl' ? '→' : '←' %> <%= __("المدونة") %></a></p>
+  <p class="back-link"><a href="/blog"><svg class="back-link__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><%= __("المدونة") %></a></p>
   <h1><%= __(post.title) %></h1>
   <p class="muted"><time datetime="<%= __(new Date(post.publishedAt).toISOString()) %>"><%= __(new Date(post.publishedAt).toISOString().slice(0, 10)) %></time></p>
   <% if (cover) { %><img class="post-cover" src="/blog/<%= __(post.slug) %>/cover" alt="" width="800" height="450" loading="lazy"><% } %>

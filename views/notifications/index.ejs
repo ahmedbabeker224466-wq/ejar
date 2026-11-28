@@ -1,56 +1,78 @@
-<p class="back-link"><a href="<%= __(home) %>"><%= dir === 'rtl' ? '→' : '←' %> <%= __("الرجوع") %></a></p>
-<section class="card detail-card">
-  <div class="page-head">
+<%
+  const groupOf = (k) => /maintenance/.test(k) ? 'maint' : /payment|late|due|billing|sub_/.test(k) ? 'money' : /message/.test(k) ? 'msg' : /decision|rent|contract|renew|ended|reminder/.test(k) ? 'date' : 'other';
+  const icons = {
+    maint: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    money: '<rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M7 15h3"/>',
+    msg: '<path d="M4 5h16v11H9l-5 4z"/>',
+    date: '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/>',
+    other: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>'
+  };
+  const months = lang === 'en' ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const dayHead = (d) => d === todayDay ? __('اليوم') : d === yesterdayDay ? __('أمس') : `${Number(d.slice(8, 10))} ${months[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+  const unread = rows.filter(function (n) { return !n.read_at; }).length;
+  const q = locals.areaAs ? '?as=' + areaAs : '';
+  let lastDay = null;
+%>
+<div class="page-head nt-head">
+  <div>
     <h1><%= __("الإشعارات") %></h1>
-    <% if (!locals.base) { %><a href="/settings/notifications<%= locals.areaAs ? '?as=' + areaAs : '' %>" class="btn btn--secondary btn--small"><%= __("الإعدادات") %></a><% } %>
+    <p class="muted"><%= unread ? (lang === 'en' ? `${unread} unread on this page` : `غير المقروءة في هذه الصفحة: ${unread}`) : __('لا توجد إشعارات غير مقروءة.') %></p>
   </div>
-
-  <form method="get" action="<%= locals.base || '' %>/notifications" class="filter-bar">
-    <label for="kind" class="visually-hidden"><%= __("نوع الإشعار") %></label>
-    <select id="kind" name="kind" class="select">
-      <option value=""><%= __("كل الأنواع") %></option>
-      <% Object.entries(kindLabels).forEach(function ([key, label]) { %><option value="<%= __(key) %>" <%= __(kind === key ? 'selected' : '') %>><%= __(label) %></option><% }) %>
-    </select>
-    <% if (locals.areaAs) { %><input type="hidden" name="as" value="<%= areaAs %>"><% } %>
-    <button type="submit" class="btn btn--secondary"><%= __("عرض") %></button>
-  </form>
-
-  <% if (rows.some(function (n) { return !n.read_at; })) { %>
-    <form method="post" action="<%= locals.base || '' %>/notifications/read-all<%= locals.areaAs ? '?as=' + areaAs : '' %>">
-      <input type="hidden" name="back" value="<%= __(back) %>">
-      <button type="submit" class="btn btn--secondary btn--block"><%= __("تعليم الكل كمقروء") %></button>
-    </form>
-  <% } %>
-
-  <% if (rows.length) { %>
-    <ul class="item-list">
-      <% rows.forEach(function (n) { %>
-        <li class="note<%= __(n.read_at ? '' : ' note--unread') %>" id="n-<%= __(n.id) %>">
-          <p class="note__title"><%= __(n.title) %><% if (!n.read_at) { %> <span class="badge badge--soon"><%= __("جديد") %></span><% } %></p>
-          <p class="note__body"><%= __(n.body) %></p>
-          <div class="note__actions">
-            <span class="muted" dir="ltr"><%= __(n.at) %></span>
-            <% if (n.link) { %>
-              <form method="post" action="<%= locals.base || '' %>/notifications/<%= __(n.id) %>/open<%= locals.areaAs ? '?as=' + areaAs : '' %>"><button type="submit" class="btn btn--primary btn--small"><%= __("فتح") %></button></form>
-            <% } %>
-            <% if (!n.read_at) { %>
-              <form method="post" action="<%= locals.base || '' %>/notifications/<%= __(n.id) %>/read<%= locals.areaAs ? '?as=' + areaAs : '' %>">
-                <input type="hidden" name="back" value="<%= __(back) %>">
-                <button type="submit" class="btn btn--secondary btn--small"><%= __("تعليم كمقروء") %></button>
-              </form>
-            <% } %>
-          </div>
-        </li>
-      <% }) %>
-    </ul>
-    <% if (pages > 1) { %>
-      <nav class="pager" aria-label="<%= __("الصفحات") %>">
-        <% if (prevUrl) { %><a href="<%= __(prevUrl) %>" class="btn btn--secondary"><%= __("السابق") %></a><% } %>
-        <span><%= __("صفحة") %> <%= __(page) %> <%= __("من") %> <%= __(pages) %></span>
-        <% if (nextUrl) { %><a href="<%= __(nextUrl) %>" class="btn btn--secondary"><%= __("التالي") %></a><% } %>
-      </nav>
+  <div class="row-actions">
+    <% if (unread) { %>
+      <form method="post" action="<%= locals.base || '' %>/notifications/read-all<%= q %>">
+        <input type="hidden" name="back" value="<%= __(back) %>">
+        <button type="submit" class="btn btn--secondary"><%= __("تعليم الكل كمقروء") %></button>
+      </form>
     <% } %>
-  <% } else { %>
-    <p class="empty-state"><%= __(kind ? __('لا توجد إشعارات من هذا النوع.') : __('لا توجد إشعارات بعد. ستظهر هنا تذكيرات المواعيد والدفعات.')) %></p>
+    <% if (!locals.base) { %><a href="/settings/notifications<%= q %>" class="btn btn--secondary"><%= __("الإعدادات") %></a><% } %>
+  </div>
+</div>
+
+<form method="get" action="<%= locals.base || '' %>/notifications" class="fbar" data-auto>
+  <label for="kind" class="visually-hidden"><%= __("نوع الإشعار") %></label>
+  <select id="kind" name="kind" class="select">
+    <option value=""><%= __("كل الأنواع") %></option>
+    <% Object.entries(kindLabels).forEach(function ([key, label]) { %><option value="<%= __(key) %>" <%= __(kind === key ? 'selected' : '') %>><%= __(label) %></option><% }) %>
+  </select>
+  <% if (locals.areaAs) { %><input type="hidden" name="as" value="<%= areaAs %>"><% } %>
+  <button type="submit" class="btn btn--secondary fbar__go"><%= __("عرض") %></button>
+  <% if (kind) { %><a href="<%= locals.base || '' %>/notifications<%= q %>" class="btn btn--ghost fbar__clear"><%= __("مسح") %></a><% } %>
+</form>
+
+<% if (rows.length) { %>
+  <section class="card nt-card">
+    <% rows.forEach(function (n) { const day = n.at.slice(0, 10); const g = groupOf(String(n.kind || '')); %>
+      <% if (day !== lastDay) { lastDay = day; %><h2 class="nt-day"><%= dayHead(day) %></h2><% } %>
+      <div class="note<%= __(n.read_at ? '' : ' note--unread') %>" id="n-<%= __(n.id) %>">
+        <span class="nt-dot" aria-hidden="true"></span>
+        <span class="nt-icon nt-icon--<%= g %>" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><%- icons[g] %></svg></span>
+        <div class="nt-main">
+          <p class="note__title"><%= __(n.title) %><% if (!n.read_at) { %> <span class="visually-hidden"><%= __("جديد") %></span><% } %></p>
+          <% if (n.body) { %><p class="note__body"><%= __(n.body) %></p><% } %>
+        </div>
+        <span class="nt-time" dir="ltr"><%= __(n.at.slice(11, 16)) %></span>
+        <div class="note__actions">
+          <% if (n.link) { %>
+            <form method="post" action="<%= locals.base || '' %>/notifications/<%= __(n.id) %>/open<%= q %>"><button type="submit" class="btn btn--secondary btn--small"><%= __("فتح") %></button></form>
+          <% } %>
+          <% if (!n.read_at) { %>
+            <form method="post" action="<%= locals.base || '' %>/notifications/<%= __(n.id) %>/read<%= q %>">
+              <input type="hidden" name="back" value="<%= __(back) %>">
+              <button type="submit" class="btn btn--ghost btn--small btn--icon" title="<%= __("تعليم كمقروء") %>" aria-label="<%= __("تعليم كمقروء") %>"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button>
+            </form>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </section>
+  <% if (pages > 1) { %>
+    <nav class="pager" aria-label="<%= __("الصفحات") %>">
+      <% if (prevUrl) { %><a href="<%= __(prevUrl) %>" class="btn btn--secondary"><%= __("السابق") %></a><% } %>
+      <span><%= __("صفحة") %> <%= __(page) %> <%= __("من") %> <%= __(pages) %></span>
+      <% if (nextUrl) { %><a href="<%= __(nextUrl) %>" class="btn btn--secondary"><%= __("التالي") %></a><% } %>
+    </nav>
   <% } %>
-</section>
+<% } else { %>
+  <section class="card empty-card"><p class="lead"><%= __(kind ? __('لا توجد إشعارات من هذا النوع.') : __('لا توجد إشعارات بعد. ستظهر هنا تذكيرات المواعيد والدفعات.')) %></p></section>
+<% } %>
