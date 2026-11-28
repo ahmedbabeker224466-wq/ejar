@@ -504,7 +504,7 @@ test('the sidebar shows only the items each role may open', { skip }, async () =
   const staff = await addMember(owner.office.id, phone(31), 'office_staff');
   const all = ['/office', '/office/billing', '/office/contracts', '/office/landlords', '/office/units', '/office/tenants',
     '/office/payments', '/office/accounting', '/office/maintenance', '/office/vendors', '/office/tasks', '/office/messages',
-    '/office/leads', '/office/listings', '/office/domain', '/office/reports', '/office/team', '/office/audit', '/office/settings'];
+    '/office/listings', '/office/leads', '/office/domain', '/office/reports', '/office/team', '/office/audit', '/office/settings'];
 
   assert.deepEqual(navHrefs((await request('/office', { cookie: owner.cookie })).text), all);
   assert.deepEqual(

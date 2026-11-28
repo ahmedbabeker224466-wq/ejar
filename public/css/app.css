@@ -402,3 +402,19 @@ body.office-body .office-footer:empty { display: none; }
   .dh-quick .btn--primary { flex-basis: 100%; }
   body.office-body .sent-row { flex-direction: column; align-items: flex-start; padding-inline: 14px; }
 }
+
+/* Date fields (public/js/date-field.js): native input, own label on top */
+.df { position: relative; display: block; }
+.df > input[type='date'] { width: 100%; }
+.df > input[type='date']::-webkit-datetime-edit { color: transparent; }
+.df > input[type='date']:focus::-webkit-datetime-edit { color: transparent; }
+.df__label {
+  position: absolute; inset: 0; display: flex; align-items: center;
+  padding-inline: 14px 44px; pointer-events: none;
+  color: var(--ui-ink, #111a2e); font-size: .95rem; white-space: nowrap; overflow: hidden;
+}
+.df__label { direction: ltr; justify-content: flex-end; unicode-bidi: isolate; }
+html[dir='rtl'] .df__label { padding-inline: 44px 14px; }
+html[dir='ltr'] .df__label { justify-content: flex-start; padding-inline: 14px 44px; }
+.df.is-empty .df__label { color: var(--ui-faint, #98a1b2); direction: inherit; }
+html[dir='rtl'] .df.is-empty .df__label { direction: rtl; justify-content: flex-start; padding-inline: 14px 44px; }

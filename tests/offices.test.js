@@ -86,7 +86,7 @@ const NAV = {
 test('the navigation has the 19 items in order, settings last', () => {
   assert.deepEqual(ALL, [
     'home', 'billing', 'contracts', 'landlords', 'units', 'tenants', 'payments', 'accounting', 'maintenance',
-    'vendors', 'tasks', 'messages', 'leads', 'listings', 'domain', 'reports', 'team', 'audit', 'settings',
+    'vendors', 'tasks', 'messages', 'listings', 'leads', 'domain', 'reports', 'team', 'audit', 'settings',
   ]);
 });
 
