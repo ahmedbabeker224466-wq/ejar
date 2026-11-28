@@ -23,7 +23,8 @@ const { parseId } = require('../services/landlords');
 const { riyadhNow } = require('../utils/time');
 const { riyadhDate } = require('../services/contractDates');
 const { requireAuth } = require('../middleware/auth');
-const { requirePerm } = require('../middleware/permissions');
+const { requirePerm, can } = require('../middleware/permissions');
+const money = require('../services/money');
 const { noStore } = require('../middleware/security');
 const { rateLimit } = require('../middleware/rateLimit');
 const { loadArea } = require('./portal');
@@ -56,6 +57,10 @@ const DONE = {
   message: 'تمت الإضافة.',
   vendor: 'تم تحديث الفني المسؤول.',
   rated: 'شكراً لتقييمك.',
+  opened: 'تم فتح طلب الصيانة.',
+  saved: 'تم حفظ الإسناد.',
+  cost: 'تم حفظ التكلفة.',
+  cost_ledger: 'تم حفظ التكلفة وتسجيلها مصروفاً على المالك في المحاسبة.',
 };
 
 const LABELS = {
@@ -85,6 +90,9 @@ async function renderDetail(req, res, { kind, found, base, status = 200, error =
     members,
     vendorList,
     vendorPhone: request.vendor_phone ? require('../utils/phone').toLocal(request.vendor_phone) : '',
+    vendorIntl: request.vendor_phone ? String(request.vendor_phone).replace(/\D/g, '') : '',
+    costText: request.cost !== null && request.cost !== undefined ? money.formatHalalas(Math.round(Number(request.cost) * 100)) : '',
+    canLedger: kind === 'office' && can(req.memberRole, 'accounting'),
     tradeLabels: vendors.TRADES,
     nextStatuses: kind === 'office' ? maintenance.TRANSITIONS[request.status] : [],
     labels: LABELS,
@@ -141,6 +149,29 @@ office.get('/office/maintenance', requirePerm('maintenance'), wrap(async (req, r
   });
 }));
 
+async function renderOfficeNew(req, res, { values = {}, errors = {}, status = 200 } = {}) {
+  return res.status(status).render('maintenance/new', {
+    title: 'طلب صيانة جديد',
+    units: await maintenance.unitsForOfficeRequest(db.pool, req.office.id),
+    labels: LABELS,
+    values,
+    errors,
+    limits: maintenance.LIMITS,
+  });
+}
+
+office.get('/office/maintenance/new', requirePerm('maintenance'), wrap((req, res) => renderOfficeNew(req, res, { values: { unit: String(req.query.unit || '') } })));
+
+office.post('/office/maintenance', requirePerm('maintenance'), wrap(async (req, res) => {
+  const { values, errors } = maintenance.validateRequest(req.body);
+  const unitId = parseId(req.body.unit);
+  if (!unitId) errors.unit = 'اختر الوحدة.';
+  if (Object.keys(errors).length) return renderOfficeNew(req, res, { values: { ...values, unit: String(req.body.unit || '') }, errors, status: 422 });
+  const result = await maintenance.createByOffice(db.pool, req.office.id, { unitId, values, actorId: req.user.id, ip: req.ip });
+  if (!result.ok) return renderOfficeNew(req, res, { values: { ...values, unit: '' }, errors: { unit: 'اختر وحدة من وحدات مكتبك.' }, status: 422 });
+  return res.redirect(`/office/maintenance/${result.id}?done=opened`);
+}));
+
 async function loadOfficeRequest(req, res) {
   const found = await maintenance.requestForViewer(db.pool, { kind: 'office', officeId: req.office.id }, parseId(req.params.id));
   return found || null;
@@ -184,6 +215,37 @@ office.post('/office/maintenance/:id/vendor', requirePerm('maintenance'), wrap(a
   const result = await vendors.assignToRequest(db.pool, req.office.id, found.request.id, vendorId, { actorId: req.user.id, ip: req.ip });
   if (!result.ok) return renderDetail(req, res, { kind: 'office', found, base, status: 422, error: 'اختر فنياً فعّالاً من قائمة الفنيين.' });
   return res.redirect(`${base}?done=vendor`);
+}));
+
+// One save for the team member and the vendor.
+office.post('/office/maintenance/:id/assignment', requirePerm('maintenance'), wrap(async (req, res) => {
+  const found = await loadOfficeRequest(req, res);
+  if (!found) return notFound(res);
+  const base = `/office/maintenance/${found.request.id}`;
+  const rawMember = String(req.body.assignee || '');
+  const rawVendor = String(req.body.vendor || '');
+  const assigneeId = rawMember === '' ? null : parseId(rawMember);
+  const vendorId = rawVendor === '' ? null : parseId(rawVendor);
+  if ((rawMember !== '' && !assigneeId) || (rawVendor !== '' && !vendorId)) {
+    return renderDetail(req, res, { kind: 'office', found, base, status: 422, error: 'اختر من القوائم.' });
+  }
+  const member = await maintenance.assign(db.pool, req.office.id, { requestId: found.request.id, assigneeId, actorId: req.user.id, ip: req.ip });
+  if (!member.ok) return renderDetail(req, res, { kind: 'office', found, base, status: 422, error: 'اختر عضواً فعّالاً من الفريق.' });
+  const vendor = await vendors.assignToRequest(db.pool, req.office.id, found.request.id, vendorId, { actorId: req.user.id, ip: req.ip });
+  if (!vendor.ok) return renderDetail(req, res, { kind: 'office', found, base, status: 422, error: 'اختر فنياً فعّالاً من قائمة الفنيين.' });
+  return res.redirect(`${base}?done=saved`);
+}));
+
+office.post('/office/maintenance/:id/cost', requirePerm('maintenance'), wrap(async (req, res) => {
+  const found = await loadOfficeRequest(req, res);
+  if (!found) return notFound(res);
+  const base = `/office/maintenance/${found.request.id}`;
+  const amount = money.parseAmount(String(req.body.cost || '').trim());
+  if (amount === null) return renderDetail(req, res, { kind: 'office', found, base, status: 422, error: 'اكتب تكلفة صحيحة أكبر من صفر.' });
+  const toLedger = req.body.to_ledger === '1' && can(req.memberRole, 'accounting');
+  const result = await maintenance.setCost(db.pool, req.office.id, { requestId: found.request.id, amountHalalas: amount, toLedger, today: today(), actorId: req.user.id, ip: req.ip });
+  if (!result.ok) return renderDetail(req, res, { kind: 'office', found, base, status: 422, error: result.error === 'locked' ? 'سُجّلت التكلفة مصروفاً. لتصحيحها ألغِ القيد من المحاسبة.' : 'تعذّر حفظ التكلفة.' });
+  return res.redirect(`${base}?done=${result.entryId ? 'cost_ledger' : 'cost'}#cost`);
 }));
 
 office.post('/office/maintenance/:id/messages', requirePerm('maintenance'), wrap(async (req, res) => {

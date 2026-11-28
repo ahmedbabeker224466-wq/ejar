@@ -10,7 +10,7 @@
       <tbody>
         <% balances.rows.forEach(function (r) { %>
           <tr>
-            <td><a href="/office/accounting/owners/<%= __(r.id) %>?month=<%= __(period) %>"><%= __(r.label) %></a><% if (!r.active) { %> <span class="badge"><%= __("موقوف") %></span><% } %><% if (r.city) { %><div class="muted"><%= __(r.city) %></div><% } %></td>
+            <td><a class="dtable__link" href="/office/accounting/owners/<%= __(r.id) %>?month=<%= __(period) %>"><%= __(r.label) %></a><% if (!r.active) { %> <span class="badge"><%= __("موقوف") %></span><% } %><% if (r.city) { %><div class="muted"><%= __(r.city) %></div><% } %></td>
             <td class="ac-amount ac-num"><%= __(fmt(r.collected)) %></td>
             <td class="ac-amount ac-num <%= __(r.balance < 0 ? 'ac-out' : '') %>"><%= __(fmt(r.balance)) %></td>
             <td><a class="btn btn--secondary btn--small" href="/office/accounting/owners/<%= __(r.id) %>?month=<%= __(period) %>"><%= __("الكشف") %></a></td>

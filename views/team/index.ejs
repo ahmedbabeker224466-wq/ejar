@@ -4,6 +4,7 @@
 
 <section class="card detail-card">
   <h2><%= __("الأعضاء") %></h2>
+  <p class="muted"><%= __("يظهر اسم العضو بعد أن يكتبه من «اسمك في المنصة» بالضغط على اسمه أعلى اللوحة، وإلى ذلك يظهر جواله مخفياً.") %> <a class="btn btn--ghost btn--small" href="/settings/notifications?as=office#profile"><%= __("اكتب اسمك") %></a></p>
   <% if (usage.limit !== null) { %><p class="muted"><%= __("حد الباقة:") %> <%= __(usage.current) %> <%= __("من") %> <%= __(usage.limit) %> <%= __("عضو فعّال.") %></p><% } %>
   <ul class="item-list">
     <% members.forEach(function (m) { %>

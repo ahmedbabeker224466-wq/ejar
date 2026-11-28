@@ -373,6 +373,7 @@ const TABLES = [
     `paid_amount ${MONEY} NOT NULL DEFAULT 0`,
     'reported_at DATETIME NULL', // the tenant said "I paid"; the office or landlord confirms
     `reported_by ${REF} NULL`,
+    'report_receipt VARCHAR(64) NULL', // random file name of the tenant's receipt photo (UPLOAD_DIR), removed once answered
     'method VARCHAR(30) NULL',
     'receipt_no VARCHAR(40) NULL',
     'note VARCHAR(255) NULL',
@@ -564,6 +565,8 @@ const TABLES = [
     'closed_at DATETIME NULL',
     'tenant_rating TINYINT UNSIGNED NULL',
     'rated_at DATETIME NULL',
+    "source ENUM('tenant','office') NOT NULL DEFAULT 'tenant'", // office = opened by the office (e.g. a phone call)
+    `cost_entry_id ${REF} NULL`, // the ledger expense made from the cost
     'KEY idx_maintenance_requests_office_status (office_id, status)',
     fk('maintenance_requests', 'office_id', 'offices', 'CASCADE'),
     fk('maintenance_requests', 'unit_id', 'units', 'CASCADE'),
@@ -1282,6 +1285,7 @@ const COLUMN_ADDITIONS = [
   { table: 'contracts', column: 'renewed_from_id', definition: 'BIGINT UNSIGNED NULL AFTER renewed_to_id' },
   { table: 'contract_payments', column: 'reported_at', definition: 'DATETIME NULL AFTER paid_at' },
   { table: 'contract_payments', column: 'reported_by', definition: 'BIGINT UNSIGNED NULL AFTER reported_at' },
+  { table: 'contract_payments', column: 'report_receipt', definition: 'VARCHAR(64) NULL AFTER reported_by' },
   { table: 'contract_payments', column: 'paid_amount', definition: 'DECIMAL(12,2) NOT NULL DEFAULT 0 AFTER paid_at' },
   { table: 'plans', column: 'max_photos', definition: 'INT UNSIGNED NULL AFTER max_ai_reads_monthly' },
   { table: 'plans', column: 'is_public', definition: 'TINYINT(1) NOT NULL DEFAULT 1 AFTER max_photos' },
@@ -1334,6 +1338,8 @@ const COLUMN_ADDITIONS = [
   { table: 'vendors', column: 'is_active', definition: 'TINYINT(1) NOT NULL DEFAULT 1 AFTER notes' },
   { table: 'maintenance_requests', column: 'tenant_rating', definition: 'TINYINT UNSIGNED NULL AFTER closed_at' },
   { table: 'maintenance_requests', column: 'rated_at', definition: 'DATETIME NULL AFTER tenant_rating' },
+  { table: 'maintenance_requests', column: 'source', definition: "ENUM('tenant','office') NOT NULL DEFAULT 'tenant' AFTER rated_at" },
+  { table: 'maintenance_requests', column: 'cost_entry_id', definition: 'BIGINT UNSIGNED NULL AFTER source' },
   // The ad licence number became optional; publishing without one records the office's declaration (Nov 2026).
   { table: 'listings', column: 'ad_ack_at', definition: 'DATETIME NULL AFTER ad_license_number' },
   { table: 'listings', column: 'previous_price', definition: 'DECIMAL(12,2) NULL AFTER price' },

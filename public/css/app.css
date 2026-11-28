@@ -704,3 +704,121 @@ body.office-body .deadlines li { display: grid; grid-template-columns: minmax(0,
 body.office-body .deadlines li > strong { text-align: center; font-variant-numeric: tabular-nums; }
 body.office-body .deadlines li > .muted { text-align: end; }
 @media (max-width: 600px) { body.office-body .deadlines li { grid-template-columns: minmax(0, 1fr) auto; } body.office-body .deadlines li > .muted { grid-column: 1 / -1; text-align: start; } }
+
+/* ---- shared row of small actions ---- */
+body.office-body .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+body.office-body .row-actions form { margin: 0; }
+
+/* ---- contract form: steps and side review ---- */
+body.office-body .cform-steps { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+body.office-body .cform-steps a { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 12px; border: 1px solid var(--ui-line, #e3e7ee); border-radius: 999px; background: #fff; color: inherit; text-decoration: none; font-weight: 600; font-size: .92rem; }
+body.office-body .cform-steps a span, body.office-body .cform__n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ui-blue); color: #fff; font-size: .8rem; font-weight: 700; }
+body.office-body .cform { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+body.office-body .cform legend { display: flex; align-items: center; gap: 8px; }
+body.office-body .cform__side { display: grid; gap: 12px; align-content: start; }
+body.office-body .cform__side-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; }
+body.office-body .cform__side .preview { margin: 0; }
+body.office-body .cform__side .button-row { flex-direction: column; align-items: stretch; }
+@media (min-width: 1100px) {
+  body.office-body .form-card--wide:has(.cform) { max-width: 1180px; }
+  body.office-body .cform { grid-template-columns: minmax(0, 1fr) 360px; }
+  body.office-body .cform__side { position: sticky; top: 84px; }
+}
+body.office-body .empty-note { display: grid; gap: 10px; justify-items: start; padding: 14px; border: 1px dashed var(--ui-line, #d5dbe5); border-radius: 12px; background: #f8fafc; margin-top: 8px; }
+body.office-body .empty-note p { margin: 0; }
+
+/* ---- landlord balance strip, small tables inside detail cards ---- */
+body.office-body .ll-balance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--ui-line); border-radius: 12px; background: #f8fafc; }
+body.office-body .ll-balance strong { margin-inline-start: 10px; font-size: 1.25rem; font-variant-numeric: tabular-nums; color: var(--ui-green); }
+body.office-body .ll-balance.is-neg strong { color: var(--ui-red); }
+body.office-body .dtable-wrap--mini { box-shadow: none; margin: 8px 0 12px; }
+
+/* ---- unit facts ---- */
+body.office-body .unit-facts { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+body.office-body .unit-facts li { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--ui-line); border-radius: 12px; background: #fff; }
+body.office-body .unit-facts span { color: var(--ui-muted); font-size: .82rem; }
+body.office-body .unit-facts strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+
+/* ---- WhatsApp reminder button, date filters ---- */
+body.office-body .btn--wa { background: #e8f7ee; border-color: #bfe6cd; color: #126b35; }
+@media (hover: hover) { body.office-body .btn--wa:hover { background: #d6f0df; color: #0f5a2c; } }
+body.office-body .fbar__date { display: inline-flex; align-items: center; gap: 6px; color: var(--ui-muted); font-size: .85rem; }
+body.office-body .fbar__date .input { width: auto; min-width: 150px; }
+
+/* ---- accounting chart: expenses in a clear contrasting colour ---- */
+body.office-body .ac-chart__bars i.ac-chart__out, body.office-body .ac-legend i.ac-chart__out { background: #e0892b; }
+body.office-body .ac-chart__bars i { width: 16px; }
+
+/* ---- maintenance detail ---- */
+body.office-body .vendor-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+body.office-body .mt-assign .form-grid, body.office-body .mt-cost { margin-bottom: 8px; }
+body.office-body .mt-cost { display: grid; gap: 10px; max-width: 420px; }
+
+/* ---- welcome card, unread threads ---- */
+body.office-body .welcome-card { display: grid; gap: 10px; justify-items: start; padding: 22px; border: 1px solid #cfdcf6; background: linear-gradient(180deg, #f5f8ff, #fff); }
+body.office-body .welcome-card h2 { margin: 0; }
+body.office-body .welcome-card p { margin: 0; max-width: 60ch; }
+body.office-body .thread-row.is-unread { background: #f3f7ff; border-inline-start: 3px solid var(--ui-blue); }
+body.office-body .thread-row.is-unread .thread-row__link { font-weight: 800; }
+
+/* ---- listings list and actions ---- */
+body.office-body .lst-row { display: flex; align-items: center; gap: 12px; }
+body.office-body .lst-thumb { width: 64px; height: 48px; flex: none; border-radius: 8px; object-fit: cover; background: #eef1f6; border: 1px solid var(--ui-line); }
+body.office-body .lst-thumb--none { display: block; background: repeating-linear-gradient(45deg, #eef1f6 0 6px, #f6f8fb 6px 12px); }
+body.office-body .listing-actions { align-items: flex-end; }
+body.office-body .listing-actions .publish-form { display: grid; gap: 8px; }
+
+/* ---- leads board fits the screen: wraps on mid widths, one row on wide screens ---- */
+@media (min-width: 761px) {
+  body.office-body .ld-board { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+}
+@media (min-width: 1280px) {
+  body.office-body .ld-board { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); }
+  body.office-body .ld-card .btn--small { white-space: normal; text-align: start; }
+}
+body.office-body .ld-card { overflow-wrap: anywhere; }
+body.office-body .fbar__note { font-size: .85rem; }
+
+/* ---- reminders page: rule rows, setup steps ---- */
+body.office-body fieldset.rule-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--ui-line); border-radius: 12px; background: #fbfcfe; }
+body.office-body fieldset.rule-row legend { float: inline-start; width: 100%; margin: 0 0 4px; padding: 0; font-weight: 700; }
+@media (min-width: 760px) {
+  body.office-body fieldset.rule-row { grid-template-columns: 220px auto minmax(0, 1fr); align-items: center; }
+  body.office-body fieldset.rule-row legend { grid-column: 1 / -1; }
+}
+body.office-body .setup-steps { margin: 8px 0 12px; padding-inline-start: 22px; display: grid; gap: 6px; }
+body.office-body details.adv-form { margin-top: 10px; }
+body.office-body details.adv-form > summary { margin-bottom: 10px; }
+
+/* ---- top bar user chip (opens the profile name) ---- */
+body.office-body a.office-top__user { display: inline-flex; align-items: center; text-decoration: none; padding: 2px 8px 2px 2px; border-radius: 999px; border: 1px solid transparent; }
+@media (hover: hover) { body.office-body a.office-top__user:hover { border-color: var(--ui-line); background: #f8fafc; } }
+body.office-body .office-top__avatar { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%; background: #e7eefc; color: var(--ui-blue); font-weight: 700; font-size: .85rem; }
+
+/* ---- mobile bottom bar ---- */
+body.office-body .mbar { display: none; }
+@media (max-width: 760px) {
+  body.office-body .mbar { position: fixed; inset-inline: 0; bottom: 0; z-index: 40; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--ui-line); box-shadow: 0 -4px 16px rgba(17, 26, 46, .06); }
+  body.office-body .mbar__item { display: grid; justify-items: center; gap: 2px; padding: 4px 2px; border: 0; background: none; color: var(--ui-muted); font: inherit; font-size: .72rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+  body.office-body .mbar__item svg { width: 22px; height: 22px; }
+  body.office-body .mbar__item.is-on { color: var(--ui-blue); }
+  body.office-body .office-main { padding-bottom: 84px; }
+  body.nav-open .mbar { display: none; }
+}
+
+/* ---- first-run tour ---- */
+body.office-body dialog.tour { width: min(440px, calc(100vw - 32px)); padding: 22px; border: 0; border-radius: 16px; box-shadow: 0 24px 60px rgba(17, 26, 46, .28); color: var(--ui-ink); }
+body.office-body dialog.tour::backdrop { background: rgba(15, 29, 69, .35); }
+body.office-body .tour__count { margin: 0 0 6px; color: var(--ui-muted); font-size: .8rem; font-weight: 600; }
+body.office-body .tour__step h2 { margin: 0 0 8px; font-size: 1.2rem; }
+body.office-body .tour__step p { margin: 0; line-height: 1.7; }
+body.office-body .tour__actions { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
+body.office-body .tour__spacer { flex: 1; }
+body.office-body .office-nav a.is-tour { outline: 2px solid #8fb3ff; outline-offset: -2px; background: rgba(143, 179, 255, .18); }
+
+/* ---- tenant receipt attach ---- */
+.receipt-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.receipt-form__label { flex-basis: 100%; font-size: .85rem; color: #5b6478; }
+.receipt-form .input--file { max-width: 260px; }
+body.office-body .ll-balance > div { display: inline-flex; align-items: baseline; gap: 10px; } body.office-body .ll-balance strong { margin: 0; }
+body.office-body .mt-cost .btn, body.office-body .mt-cost .check { justify-self: start; }

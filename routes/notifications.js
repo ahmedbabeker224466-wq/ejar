@@ -136,6 +136,7 @@ const DONE = {
   whatsapp: 'تم تأكيد رقم واتساب.',
   whatsapp_removed: 'تم حذف رقم واتساب.',
   telegram_removed: 'تم إلغاء ربط تيليجرام.',
+  profile: 'تم حفظ اسمك.',
 };
 const OTP_ERRORS = {
   invalid_phone: 'اكتب رقم جوال سعودي صحيح يبدأ بـ 05.',
@@ -148,11 +149,12 @@ const OTP_ERRORS = {
 
 async function renderSettings(req, res, { status = 200, errors = {}, values = null, telegramCode = null, whatsappStep = false, message = null } = {}) {
   const prefs = await notifications.prefsFor(db.pool, req.user.id);
-  const [[user]] = await db.pool.query('SELECT email FROM users WHERE id = ?', [req.user.id]);
+  const [[user]] = await db.pool.query('SELECT email, name FROM users WHERE id = ?', [req.user.id]);
   return res.status(status).render('notifications/settings', {
     title: 'إعدادات الإشعارات',
     values: values || { email: user.email || '', channels: prefs.channels, quietStart: prefs.quietStart, quietEnd: prefs.quietEnd },
     hours: HOURS,
+    displayName: user.name || '',
     errors,
     contacts: await contacts.contactsView(db.pool, req.user),
     bots: await contacts.botsFor(db.pool, req.user.id),
@@ -183,6 +185,16 @@ router.post('/settings/notifications', signedIn, wrap(async (req, res) => {
   }
   await notifications.savePrefs(db.pool, req.user.id, values);
   return res.redirect(`/settings/notifications?${res.locals.areaAs ? `as=${res.locals.areaAs}&` : ''}done=saved`);
+}));
+
+// The name other members of the office see (team list, assignments, top bar).
+router.post('/settings/profile', signedIn, wrap(async (req, res) => {
+  const name = String(req.body.name || '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim();
+  if (name && (name.length < 2 || name.length > 60 || /\d{4,}/.test(name))) {
+    return renderSettings(req, res, { status: 422, errors: { name: 'اكتب اسماً من 2 إلى 60 حرفاً بدون أرقام طويلة.' } });
+  }
+  await db.pool.query('UPDATE users SET name = ? WHERE id = ?', [name || null, req.user.id]);
+  return res.redirect(`/settings/notifications?${res.locals.areaAs ? `as=${res.locals.areaAs}&` : ''}done=profile`);
 }));
 
 const contactLimit = rateLimit({

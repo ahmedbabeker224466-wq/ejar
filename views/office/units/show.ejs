@@ -11,16 +11,19 @@
       <span class="badge badge--calm"><%= __(unitTypes[unit.unit_type]) %></span>
     </div>
   </div>
+  <ul class="unit-facts">
+    <li><span><%= __("الغرف") %></span><strong><%= __(unit.rooms !== null ? unit.rooms : '—') %></strong></li>
+    <li><span><%= __("دورات المياه") %></span><strong><%= __(unit.bathrooms !== null ? unit.bathrooms : '—') %></strong></li>
+    <li><span><%= __("المساحة") %></span><strong><%= __(unit.area_sqm !== null ? `${Number(unit.area_sqm)} م²` : '—') %></strong></li>
+    <li><span><%= __("الإيجار السنوي") %></span><strong><%= __(unit.base_rent !== null ? `${Number(unit.base_rent).toLocaleString('en-US')} ${unit.currency === 'SAR' ? __('ريال') : unit.currency}` : '—') %></strong></li>
+  </ul>
+  <% if (unit.rooms === null || unit.area_sqm === null || unit.base_rent === null) { %><p class="muted"><%= __("أكمل الغرف والمساحة والإيجار من «تعديل» ليظهر الإعلان كاملاً عند نشره.") %></p><% } %>
   <dl class="details">
     <dt><%= __("المالك") %></dt><dd><a href="/office/landlords/<%= __(unit.landlord_id) %>"><%= __(unit.landlord_label) %></a></dd>
     <dt><%= __("المبنى") %></dt><dd><%= __(unit.building_name || '—') %></dd>
     <dt><%= __("المدينة") %></dt><dd><%= __(unit.city) %><%= __(unit.district ? ` · ${unit.district}` : '') %></dd>
-    <% if (unit.rooms !== null) { %><dt><%= __("الغرف") %></dt><dd><%= __(unit.rooms) %></dd><% } %>
-    <% if (unit.bathrooms !== null) { %><dt><%= __("دورات المياه") %></dt><dd><%= __(unit.bathrooms) %></dd><% } %>
-    <% if (unit.area_sqm !== null) { %><dt><%= __("المساحة") %></dt><dd><%= __(Number(unit.area_sqm)) %> م²</dd><% } %>
     <% if (unit.floor_no !== null) { %><dt><%= __("الدور") %></dt><dd><%= __(unit.floor_no) %></dd><% } %>
     <dt><%= __("مفروشة") %></dt><dd><%= __(unit.is_furnished ? __('نعم') : __('لا')) %></dd>
-    <% if (unit.base_rent !== null) { %><dt><%= __("الإيجار السنوي") %></dt><dd><%= __(Number(unit.base_rent).toLocaleString('en-US')) %> <%= __(unit.currency === 'SAR' ? __('ريال') : unit.currency) %></dd><% } %>
     <% if (unit.notes) { %><dt><%= __("ملاحظات") %></dt><dd class="pre-line"><%= __(unit.notes) %></dd><% } %>
   </dl>
 
@@ -33,6 +36,9 @@
 
   <div class="button-row">
     <a href="/office/units/<%= __(unit.id) %>/edit" class="btn btn--secondary"><%= __("تعديل") %></a>
+    <% if (unit.status === 'vacant') { %><a href="/office/contracts/new?landlord=<%= __(unit.landlord_id) %>&amp;unit=<%= __(unit.id) %>" class="btn btn--primary"><%= __("عقد جديد") %></a><% } %>
+    <% if (unit.status === 'vacant' && can('listings') && !unit.listings_count) { %><a href="/office/listings/new?unit=<%= __(unit.id) %>" class="btn btn--success"><%= __("إنشاء إعلان") %></a><% } %>
+    <% if (unit.listings_count && can('listings')) { %><a href="/office/listings" class="btn btn--ghost"><%= __("إعلان الوحدة") %></a><% } %>
   </div>
 </section>
 
@@ -61,9 +67,9 @@
   <% } %>
 </section>
 <section class="card detail-card" id="maintenance">
-  <h2><%= __("الصيانة") %> (<%= __(maintenance.total) %>)</h2>
+  <div class="page-head"><h2><%= __("الصيانة") %> (<%= __(maintenance.total) %>)</h2><% if (canSeeMaintenance) { %><a class="btn btn--secondary btn--small" href="/office/maintenance/new?unit=<%= __(unit.id) %>">+ <%= __("طلب صيانة") %></a><% } %></div>
   <% if (maintenance.total === 0) { %>
-    <p class="muted"><%= __("لا توجد طلبات صيانة على هذه الوحدة. يرفع المستأجر الطلب من حسابه.") %></p>
+    <p class="muted"><%= __("لا توجد طلبات صيانة على هذه الوحدة. يرفع المستأجر الطلب من حسابه، أو تفتحه أنت.") %></p>
   <% } else { %>
     <ul class="item-list">
       <% maintenance.rows.forEach(function (r) { %>

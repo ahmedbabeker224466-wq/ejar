@@ -22,6 +22,8 @@
     toggle.addEventListener('click', function () {
       setOpen(!document.body.classList.contains('nav-open'));
     });
+    var more = document.querySelector('[data-open-menu]');
+    if (more) more.addEventListener('click', function () { setOpen(true); });
     backdrop.addEventListener('click', function () {
       setOpen(false);
     });

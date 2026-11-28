@@ -519,5 +519,6 @@ test('the sidebar shows only the items each role may open', { skip }, async () =
 
   const page = await request('/office/payments', { cookie: staff });
   assert.match(page.text, /<a href="\/office\/payments" aria-current="page">/);
-  assert.equal((page.text.match(/aria-current="page"/g) || []).length, 1);
+  const sidebar = page.text.slice(page.text.indexOf('<nav id="office-nav"'), page.text.indexOf('</nav>', page.text.indexOf('<nav id="office-nav"')));
+  assert.equal((sidebar.match(/aria-current="page"/g) || []).length, 1, 'one current item in the menu');
 });

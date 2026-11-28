@@ -11,6 +11,7 @@
 
 const engine = require('./contractEngine');
 const { scopeToOffice } = require('./scopeToOffice');
+const images = require('./images');
 const { createAudit } = require('./audit');
 const { riyadhDate } = require('./contractDates');
 const { withTransaction } = require('./transaction');
@@ -166,10 +167,14 @@ async function reportPayment(pool, officeId, { contractId, paymentId, userId, ip
  * when it changed.
  */
 async function answerReportedPayment(pool, officeId, { contractId, paymentId, confirm, actorId, by, ip }) {
-  return withTransaction(pool, async (conn) => {
+  let receipt = null;
+  const changed = await withTransaction(pool, async (conn) => {
     const scoped = scopeToOffice(conn, officeId);
     const payment = await paymentEntries.lockPayment(scoped, contractId, paymentId);
     if (!payment || payment.status !== 'tenant_reported') return false;
+    const [row] = await scoped.query('SELECT report_receipt FROM contract_payments WHERE id = ? AND office_id = :office_id', [paymentId]);
+    receipt = row ? row.report_receipt : null;
+    if (receipt) await scoped.query('UPDATE contract_payments SET report_receipt = NULL WHERE id = ? AND office_id = :office_id', [paymentId]);
     if (confirm) {
       const paidOn = riyadhDate(new Date(payment.reported_at || Date.now()));
       const done = await paymentEntries.applyEntry(scoped, payment, {
@@ -188,6 +193,40 @@ async function answerReportedPayment(pool, officeId, { contractId, paymentId, co
       { status: 'tenant_reported' }, { status: confirm ? 'paid' : 'due', by }, ip);
     return true;
   });
+  if (changed && receipt) await images.deleteImage(receipt).catch(() => null);
+  return changed;
+}
+
+/**
+ * The tenant attaches a photo of the receipt to a payment they reported.
+ * Once per report; the photo is re-encoded (no metadata) and removed when the
+ * office or the landlord answers. Returns { ok } or { ok: false, error }.
+ */
+async function attachReportReceipt(pool, officeId, { contractId, paymentId, file, userId, ip }) {
+  const processed = await images.processImage(file && file.data, { truncated: Boolean(file && file.truncated) });
+  if (!processed.ok) return { ok: false, error: processed.error };
+  const saved = await images.saveImage(processed.buffer);
+  const scoped = scopeToOffice(pool, officeId);
+  const result = await scoped.query(
+    `UPDATE contract_payments SET report_receipt = ?
+      WHERE id = ? AND contract_id = ? AND status = 'tenant_reported' AND report_receipt IS NULL AND office_id = :office_id`,
+    [saved.name, paymentId, contractId],
+  );
+  if (result.affectedRows !== 1) {
+    await images.deleteImage(saved.name);
+    return { ok: false, error: 'state' };
+  }
+  await createAudit(pool).log(userId, officeId, 'payment.receipt', 'contract_payment', paymentId, null, { attached: true }, ip);
+  return { ok: true };
+}
+
+/** The stored receipt file name of a reported payment of this contract, or null. */
+async function reportReceiptName(pool, officeId, contractId, paymentId) {
+  const [row] = await scopeToOffice(pool, officeId).query(
+    "SELECT report_receipt FROM contract_payments WHERE id = ? AND contract_id = ? AND office_id = :office_id AND status = 'tenant_reported'",
+    [paymentId, contractId],
+  );
+  return row && row.report_receipt ? row.report_receipt : null;
 }
 
 // ------------------------------------------------------------ office overview
@@ -235,6 +274,8 @@ async function pendingContracts(pool, officeId, limit = 10) {
 }
 
 module.exports = {
+  attachReportReceipt,
+  reportReceiptName,
   DECISIONS,
   REQUEST_TYPES,
   INTENTS,

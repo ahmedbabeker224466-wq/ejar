@@ -1,15 +1,23 @@
 <div class="page-head"><h1><%= __("التقارير") %></h1></div>
 <% if (range.error) { %><div class="flash flash--danger" role="alert"><%= __(range.error) %> <%= __("عرضنا المدة الافتراضية.") %></div><% } %>
 
-<form class="card filter-bar" method="get" action="/office/reports">
-  <p class="muted"><%= __("تنطبق المدة على: المتأخرات والمحصّل والصيانة وعبء العمل.") %></p>
-  <div class="filter-grid">
-    <div class="field"><label for="from"><%= __("من") %></label><input id="from" name="from" class="input" type="date" value="<%= __(range.from) %>" max="<%= __(today) %>"></div>
-    <div class="field"><label for="to"><%= __("إلى") %></label><input id="to" name="to" class="input" type="date" value="<%= __(range.to) %>"></div>
-  </div>
-  <button type="submit" class="btn btn--secondary btn--block"><%= __("عرض") %></button>
+<form class="fbar" method="get" action="/office/reports">
+  <label class="fbar__date"><span><%= __("من") %></span><input id="from" name="from" class="input" type="date" value="<%= __(range.from) %>" max="<%= __(today) %>"></label>
+  <label class="fbar__date"><span><%= __("إلى") %></span><input id="to" name="to" class="input" type="date" value="<%= __(range.to) %>"></label>
+  <button type="submit" class="btn btn--primary"><%= __("عرض") %></button>
+  <span class="muted fbar__note"><%= __("تنطبق المدة على المتأخرات والمحصّل والصيانة وعبء العمل.") %></span>
 </form>
 
+<div class="ctabs" data-tabs>
+  <nav class="ctabs__bar" role="tablist" aria-label="<%= __("التقارير") %>">
+    <a href="#occupancy" class="ctabs__tab" role="tab" data-tab="occupancy"><%= __("الإشغال") %></a>
+    <a href="#expiring" class="ctabs__tab" role="tab" data-tab="expiring"><%= __("تنتهي قريباً") %></a>
+    <a href="#overdue" class="ctabs__tab" role="tab" data-tab="overdue"><%= __("المتأخرات") %></a>
+    <a href="#collections" class="ctabs__tab" role="tab" data-tab="collections"><%= __("التحصيل") %></a>
+    <a href="#maintenance" class="ctabs__tab" role="tab" data-tab="maintenance"><%= __("الصيانة") %></a>
+    <a href="#workload" class="ctabs__tab" role="tab" data-tab="workload"><%= __("عبء العمل") %></a>
+  </nav>
+  <div class="ctabs__panel" id="tab-occupancy" data-panel="occupancy" role="tabpanel">
 <%# 1. occupancy %>
 <section class="card detail-card" id="occupancy">
   <div class="page-head"><h2><%= __(meta.occupancy.title) %></h2><a class="btn btn--secondary btn--small" href="/office/reports/csv/occupancy?<%= __(csvQuery) %>"><%= __("تصدير") %> CSV</a></div>
@@ -22,7 +30,9 @@
     </table></div>
   <% } %>
 </section>
+  </div>
 
+  <div class="ctabs__panel" id="tab-expiring" data-panel="expiring" role="tabpanel">
 <%# 2. expiring %>
 <section class="card detail-card" id="expiring">
   <div class="page-head"><h2><%= __(meta.expiring.title) %></h2><a class="btn btn--secondary btn--small" href="/office/reports/csv/expiring?<%= __(csvQuery) %>"><%= __("تصدير") %> CSV</a></div>
@@ -38,7 +48,9 @@
     </ul>
   <% } %>
 </section>
+  </div>
 
+  <div class="ctabs__panel" id="tab-overdue" data-panel="overdue" role="tabpanel">
 <%# 3. overdue %>
 <section class="card detail-card" id="overdue">
   <div class="page-head"><h2><%= __(meta.overdue.title) %></h2><a class="btn btn--secondary btn--small" href="/office/reports/csv/overdue?<%= __(csvQuery) %>"><%= __("تصدير") %> CSV</a></div>
@@ -52,7 +64,9 @@
     <% if (od.data.length > 20) { %><p class="muted"><%= __("عرضنا أول 20.") %> <a href="/office/payments"><%= __("كل المتأخرات") %></a> <%= __("أو صدّر الملف.") %></p><% } %>
   <% } %>
 </section>
+  </div>
 
+  <div class="ctabs__panel" id="tab-collections" data-panel="collections" role="tabpanel">
 <%# 4. collections %>
 <section class="card detail-card" id="collections">
   <div class="page-head"><h2><%= __(meta.collections.title) %></h2><a class="btn btn--secondary btn--small" href="/office/reports/csv/collections?<%= __(csvQuery) %>"><%= __("تصدير") %> CSV</a></div>
@@ -66,7 +80,9 @@
     <p class="muted"><%= __("المبالغ بالريال. المتوقع حسب تاريخ الاستحقاق، والمحصّل حسب تاريخ الدفع.") %></p>
   <% } %>
 </section>
+  </div>
 
+  <div class="ctabs__panel" id="tab-maintenance" data-panel="maintenance" role="tabpanel">
 <%# 5. maintenance %>
 <section class="card detail-card" id="maintenance">
   <div class="page-head"><h2><%= __(meta.maintenance.title) %></h2><a class="btn btn--secondary btn--small" href="/office/reports/csv/maintenance?<%= __(csvQuery) %>"><%= __("تصدير") %> CSV</a></div>
@@ -79,7 +95,9 @@
     </table></div>
   <% } %>
 </section>
+  </div>
 
+  <div class="ctabs__panel" id="tab-workload" data-panel="workload" role="tabpanel">
 <%# 6. workload %>
 <section class="card detail-card" id="workload">
   <div class="page-head"><h2><%= __(meta.workload.title) %></h2><a class="btn btn--secondary btn--small" href="/office/reports/csv/workload?<%= __(csvQuery) %>"><%= __("تصدير") %> CSV</a></div>
@@ -89,3 +107,6 @@
     <tbody><% wl.data.forEach(function (r) { %><tr><td><%= __(r.name) %> <span class="muted">(<%= __(r.role) %>)</span></td><td><%= __(r.maintOpen) %></td><td><%= __(r.maintDone) %></td><td><%= __(r.tasksOpen) %></td><td><%= __(r.tasksOverdue) %></td><td><%= __(r.tasksDone) %></td></tr><% }) %></tbody>
   </table></div>
 </section>
+  </div>
+</div>
+<script src="<%= assetUrl('/js/tabs.js') %>" defer></script>

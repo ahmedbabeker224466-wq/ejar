@@ -354,7 +354,55 @@ async function overdueAll(pool, officeId, { today, filters, limit = 5000 }) {
   }));
 }
 
+/** Installments still open that fall due from today to `days` days ahead (soonest first). */
+async function upcomingList(pool, officeId, { today, filters = {}, days = 30, limit = 100 }) {
+  const where = ['c.office_id = :office_id', 'p.office_id = :office_id', "p.status IN ('due','tenant_reported')",
+    'p.due_date >= ?', 'p.due_date <= ?', 'p.paid_amount < p.amount', "c.status NOT IN ('terminated','renewed')"];
+  const params = [today, addDays(today, days)];
+  if (filters.landlordId) { where.push('c.landlord_id = ?'); params.push(filters.landlordId); }
+  if (filters.q) { where.push('u.label LIKE ?'); params.push(`%${escapeLike(filters.q)}%`); }
+  const rows = await scopeToOffice(pool, officeId).query(
+    `SELECT p.id, p.contract_id, p.due_date, p.status, ROUND(p.amount * 100) AS amount_h, ROUND(p.paid_amount * 100) AS paid_h,
+            u.label AS unit_label, l.label AS landlord_label
+       ${OVERDUE_FROM} WHERE ${where.join(' AND ')}
+      ORDER BY p.due_date ASC, p.id ASC LIMIT ${Number(limit)}`,
+    params,
+  );
+  const list = rows.map((r) => ({
+    ...r,
+    daysLeft: engine.daysUntil(today, String(r.due_date).slice(0, 10)),
+    remainingHalalas: Math.max(0, Number(r.amount_h) - Number(r.paid_h)),
+    paidHalalas: Number(r.paid_h),
+    totalHalalas: Number(r.amount_h),
+  }));
+  return { rows: list, total: list.length, remainingHalalas: list.reduce((n, r) => n + r.remainingHalalas, 0) };
+}
+
+/** Live payment entries recorded with a paid_on inside [from, to] (newest first). */
+async function collectedList(pool, officeId, { from, to, filters = {}, limit = 200 }) {
+  const where = ['e.office_id = :office_id', 'c.office_id = :office_id', 'e.undone_at IS NULL', 'e.paid_on >= ?', 'e.paid_on <= ?'];
+  const params = [from, to];
+  if (filters.landlordId) { where.push('c.landlord_id = ?'); params.push(filters.landlordId); }
+  if (filters.q) { where.push('u.label LIKE ?'); params.push(`%${escapeLike(filters.q)}%`); }
+  const rows = await scopeToOffice(pool, officeId).query(
+    `SELECT e.id, e.contract_id, e.paid_on, e.method, e.recorded_role, ROUND(e.amount * 100) AS amount_h, p.due_date,
+            u.label AS unit_label, l.label AS landlord_label
+       FROM payment_entries e
+       JOIN contract_payments p ON p.id = e.payment_id AND p.office_id = :office_id
+       JOIN contracts c ON c.id = e.contract_id
+       LEFT JOIN units u ON u.id = c.unit_id AND u.office_id = :office_id
+       LEFT JOIN landlords l ON l.id = c.landlord_id AND l.office_id = :office_id
+      WHERE ${where.join(' AND ')}
+      ORDER BY e.paid_on DESC, e.id DESC LIMIT ${Number(limit)}`,
+    params,
+  );
+  const list = rows.map((r) => ({ ...r, amountHalalas: Number(r.amount_h) }));
+  return { rows: list, total: list.length, sumHalalas: list.reduce((n, r) => n + r.amountHalalas, 0) };
+}
+
 module.exports = {
+  upcomingList,
+  collectedList,
   METHODS,
   ROLE_LABELS,
   UNDO_HOURS,

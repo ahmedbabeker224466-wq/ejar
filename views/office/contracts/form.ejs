@@ -3,7 +3,7 @@
 <section class="card form-card form-card--wide">
   <div class="page-head">
     <h1><%= __("إضافة عقد") %></h1>
-    <% if (can('contracts.ai')) { %><a href="/office/contracts/new/ai" class="btn btn--secondary"><%= __("قراءة من ملف") %></a><% } %>
+    <% if (can('contracts.ai') && aiOn) { %><a href="/office/contracts/new/ai" class="btn btn--secondary"><%= __("قراءة من ملف") %></a><% } %>
   </div>
   <p class="muted"><%= __("أدخل بيانات العقد كما في منصة إيجار. هذا التطبيق خاص ولا يتصل بمنصة إيجار.") %></p>
   <% if (fromAi) { %>
@@ -20,10 +20,17 @@
     </div>
   <% } %>
 
-  <form method="post" action="/office/contracts" novalidate id="contract-form">
+  <ol class="cform-steps" aria-label="<%= __("خطوات إضافة العقد") %>">
+    <li><a href="#step-1"><span>1</span><%= __("المالك والوحدة") %></a></li>
+    <li><a href="#step-2"><span>2</span><%= __("مدة العقد") %></a></li>
+    <li><a href="#step-3"><span>3</span><%= __("المبالغ") %></a></li>
+    <li><a href="#step-4"><span>4</span><%= __("المراجعة والحفظ") %></a></li>
+  </ol>
+  <form method="post" action="/office/contracts" novalidate id="contract-form" class="cform">
     <% if (fromAi) { %><input type="hidden" name="source" value="ai"><% } %>
-    <fieldset class="form-group">
-      <legend><%= __("المالك والوحدة") %></legend>
+    <div class="cform__main">
+    <fieldset class="form-group" id="step-1">
+      <legend><span class="cform__n">1</span> <%= __("المالك والوحدة") %></legend>
       <div class="field">
         <label for="landlord_id"><%= __("المالك") %></label>
         <select id="landlord_id" name="landlord_id" class="select" required data-landlord-select <%- errors.landlord_id ? 'aria-invalid="true"' : '' %>>
@@ -43,7 +50,7 @@
           <% }) %>
         </select>
         <% if (errors.unit_id) { %><p class="field-error"><%= __(errors.unit_id) %></p><% } %>
-        <% if (!units.length) { %><p class="field-hint"><%= __("لا توجد وحدات شاغرة.") %> <a href="/office/units/new"><%= __("أضف وحدة") %></a>.</p><% } %>
+        <% if (!units.length) { %><div class="empty-note"><p><%= __("لا توجد وحدة شاغرة الآن. العقد يُربط بوحدة شاغرة، فأضف الوحدة أولاً ثم عد إلى هنا.") %></p><a href="/office/units/new" class="btn btn--primary"><%= __("إضافة وحدة") %></a></div><% } %>
       </div>
       <div class="field">
         <label for="tenant_label"><%= __("اسم مختصر للمستأجر") %> <span class="muted">(<%= __("اختياري)") %></span></label>
@@ -58,8 +65,8 @@
       </div>
     </fieldset>
 
-    <fieldset class="form-group">
-      <legend><%= __("مدة العقد") %></legend>
+    <fieldset class="form-group" id="step-2">
+      <legend><span class="cform__n">2</span> <%= __("مدة العقد") %></legend>
       <div class="form-grid">
         <div class="field">
           <label for="start_date"><%= __("تاريخ البداية (ميلادي)") %><% if (isAi('start_date')) { %> <span class="badge badge--ai"><%= __("مقروء آلياً") %></span><% } %></label>
@@ -74,8 +81,8 @@
       </div>
     </fieldset>
 
-    <fieldset class="form-group">
-      <legend><%= __("المبالغ") %></legend>
+    <fieldset class="form-group" id="step-3">
+      <legend><span class="cform__n">3</span> <%= __("المبالغ") %></legend>
       <div class="field">
         <label for="annual_rent"><%= __("الإيجار السنوي (ريال)") %><% if (isAi('annual_rent')) { %> <span class="badge badge--ai"><%= __("مقروء آلياً") %></span><% } %></label>
         <input id="annual_rent" name="annual_rent" class="input" type="text" inputmode="decimal" dir="ltr" maxlength="20" required value="<%= __(values.annual_rent) %>" data-preview-input <%- errors.annual_rent ? 'aria-invalid="true"' : '' %>>
@@ -113,7 +120,11 @@
         <span><%= __("يتجدد تلقائياً إذا لم يُرسل إشعار عدم التجديد") %></span>
       </label>
     </fieldset>
+    </div>
 
+    <aside class="cform__side" id="step-4">
+    <p class="cform__side-title"><span class="cform__n">4</span> <%= __("المراجعة والحفظ") %></p>
+    <p class="muted cform__hint" <%- preview ? 'hidden' : '' %> data-preview-hint><%= __("أدخل التواريخ والإيجار لتظهر هنا المواعيد والدفعات قبل الحفظ.") %></p>
     <%- include('_preview') %>
 
     <label class="check ack" id="ack-box" <%- needsAck ? '' : 'hidden' %>>
@@ -126,7 +137,8 @@
       <button type="submit" class="btn btn--primary btn--large"><%= __("حفظ العقد") %></button>
       <button type="submit" name="intent" value="preview" class="btn btn--secondary" data-preview-button><%= __("معاينة المواعيد") %></button>
     </div>
-      </form>
+    </aside>
+  </form>
 </section>
 <script src="<%= assetUrl('/js/unitForm.js') %>" defer></script>
 <script src="<%= assetUrl('/js/contractForm.js') %>" defer></script>

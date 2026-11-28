@@ -26,7 +26,7 @@
     <div class="ac-chart" role="img" aria-label="<%= __("رسم للإيرادات والمصروفات في آخر ستة أشهر") %>">
       <% summary.trend.forEach(function (m) { %>
         <div class="ac-chart__month">
-          <div class="ac-chart__bars"><i class="ac-h<%= __(Math.round(m.collectedPct / 5) * 5) %>" title="<%= __(fmt(m.collected)) %>"></i><i class="ac-chart__out ac-h<%= __(Math.round(m.expensesPct / 5) * 5) %>" title="<%= __(fmt(m.expenses)) %>"></i></div>
+          <div class="ac-chart__bars"><i class="ac-h<%= __(Math.ceil(m.collectedPct / 5) * 5) %>" title="<%= __(fmt(m.collected)) %>"></i><i class="ac-chart__out ac-h<%= __(Math.ceil(m.expensesPct / 5) * 5) %>" title="<%= __(fmt(m.expenses)) %>"></i></div>
           <span><%= __(monthName(m.period)) %></span>
         </div>
       <% }) %>
@@ -59,7 +59,7 @@
         <% rows.forEach(function (r) { %>
           <tr class="<%= __(r.voided ? 'ac-voided' : '') %>">
             <td dir="ltr" class="ac-date"><%= __(r.day) %></td>
-            <td><% if (r.link) { %><a href="<%= __(r.link) %>"><%= __(r.label) %></a><% } else { %><%= __(r.label) %><% } %><% if (r.description) { %><div class="muted"><%= __(r.description) %></div><% } %><% if (r.voided) { %><div class="muted"><%= __("ملغى:") %> <%= __(r.voidReason) %></div><% } %></td>
+            <td><% if (r.link) { %><a class="dtable__link" href="<%= __(r.link) %>"><%= __(r.label) %></a><% } else { %><%= __(r.label) %><% } %><% if (r.description) { %><div class="muted"><%= __(r.description) %></div><% } %><% if (r.voided) { %><div class="muted"><%= __("ملغى:") %> <%= __(r.voidReason) %></div><% } %></td>
             <td class="ac-col-type"><span class="ac-pill ac-pill--<%= __(r.kind || 'rent') %>"><%= __(r.typeLabel) %></span></td>
             <td class="ac-amount ac-num <%= __(r.tone === 'in' ? 'ac-in' : 'ac-out') %>"><%= __(r.tone === 'in' ? '+' : '-') %> <%= __(fmt(r.h)) %></td>
             <td>

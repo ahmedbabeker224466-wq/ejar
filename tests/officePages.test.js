@@ -168,7 +168,10 @@ test('office audit: owner and manager read their own office\'s log; staff are re
   await db.pool.query('INSERT INTO audit_logs (office_id, actor_id, action, entity_type, entity_id) VALUES ?', [rows]);
   const first = await get('/office/audit', a.cookie);
   assert.match(first.text, /صفحة 1 من 2/);
-  assert.equal((first.text.match(/class="card item"/g) || []).length, 30);
+  assert.equal((first.text.match(/data-audit-row/g) || []).length, 30);
+  const onlyContracts = await get('/office/audit?section=contracts', a.cookie);
+  assert.match(onlyContracts.text, /إضافة عقد/);
+  assert.doesNotMatch(onlyContracts.text, /<strong>إنشاء المكتب<\/strong>/, 'the section filter keeps other actions out');
   const second = await get('/office/audit?page=2', a.cookie);
   assert.match(second.text, /صفحة 2 من 2/);
   assert.match(second.text, /إنشاء المكتب/, 'the oldest row is on the last page');

@@ -72,6 +72,7 @@
           <%- include('../partials/payment-entries', { p: p, base: `/landlord/contracts/${contract.id}/payments/${p.id}`, canRecord: true, undoable: undoable, fmt: fmt, methods: entryMethods, roleLabels: entryRoleLabels, today: today }) %>
           <% if (p.status === 'tenant_reported') { %>
             <p class="muted"><%= __("أبلغ المستأجر أنه دفع. هل وصلك المبلغ؟") %></p>
+            <% if (p.report_receipt) { %><p><a class="btn btn--ghost btn--small" href="/landlord/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/report-receipt" target="_blank" rel="noopener"><%= __("عرض صورة الإيصال") %></a></p><% } %>
             <div class="button-row">
               <form method="post" action="/landlord/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/confirm"><button type="submit" class="btn btn--primary"><%= __("نعم، وصلني") %></button></form>
               <form method="post" action="/landlord/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/reject"><button type="submit" class="btn btn--secondary"><%= __("لم يصلني") %></button></form>

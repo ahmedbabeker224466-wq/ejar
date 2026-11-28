@@ -1,20 +1,33 @@
 <div class="page-head"><h1><%= __("الإعلانات العامة") %></h1><a href="/office/listings/new" class="btn btn--primary btn--small"><%= __("إعلان جديد") %></a></div>
 <p class="muted"><%= __("الإعلان صفحة عامة يراها أي زائر: النوع والمدينة والحي والمواصفات والإيجار والصور فقط. لا يظهر رقم جوال ولا اسم ولا عنوان؛ يتواصل الزائر معك من خلال نموذج الاستفسار.") %></p>
-<nav class="tabs" aria-label="<%= __("التصفية") %>">
-  <a href="/office/listings" <%- status === '' ? 'aria-current="page"' : '' %>><%= __("الكل") %></a>
+<nav class="seg" aria-label="<%= __("التصفية") %>">
+  <a class="seg__item" href="/office/listings" <%- status === '' ? 'aria-current="page"' : '' %>><%= __("الكل") %></a>
   <% ['draft', 'published', 'hidden', 'rented'].forEach(function (s) { %>
-    <a href="/office/listings?status=<%= __(s) %>" <%- status === s ? 'aria-current="page"' : '' %>><%= __(statusLabels[s]) %></a>
+    <a class="seg__item" href="/office/listings?status=<%= __(s) %>" <%- status === s ? 'aria-current="page"' : '' %>><%= __(statusLabels[s]) %></a>
   <% }) %>
 </nav>
-<ul class="item-list">
-  <% rows.forEach(function (l) { %>
-    <li class="item">
-      <div class="item__title"><a href="/office/listings/<%= __(l.id) %>"><strong><%= __(l.title) %></strong></a>
-        <span class="badge badge--listing-<%= __(l.status) %>"><%= __(statusLabels[l.status]) %></span>
-        <% if (l.adminHidden) { %><span class="badge badge--bill-danger"><%= __("أخفته الإدارة") %></span><% } %></div>
-      <div class="item__meta"><%= __(fmt(l.price)) %> <%= __("ريال سنوياً") %> · <%= __("صور") %> <%= __(l.photoCount) %> · <%= __("استفسارات") %> <%= __(l.inquiryCount) %>
-        <% if (l.status === 'published') { %> · <%= __("ينتهي") %> <span dir="ltr"><%= __(stamp(l.expiresAt)) %></span><% } %></div>
-    </li>
-  <% }) %>
-</ul>
+<% if (rows.length) { %>
+<div class="dtable-wrap">
+  <table class="dtable">
+    <thead><tr><th scope="col"><%= __("الإعلان") %></th><th scope="col"><%= __("الحالة") %></th><th scope="col" class="num"><%= __("الإيجار السنوي") %></th><th scope="col" class="num"><%= __("الاستفسارات") %></th><th scope="col"><%= __("ينتهي") %></th><th scope="col"><span class="visually-hidden"><%= __("إجراء") %></span></th></tr></thead>
+    <tbody>
+      <% rows.forEach(function (l) { %>
+        <tr>
+          <td class="dtable__main" data-label="<%= __("الإعلان") %>">
+            <span class="lst-row">
+              <% if (l.coverId) { %><img class="lst-thumb" src="/office/listings/<%= __(l.id) %>/photos/<%= __(l.coverId) %>/thumb" alt="" loading="lazy" width="64" height="48"><% } else { %><span class="lst-thumb lst-thumb--none" aria-hidden="true"></span><% } %>
+              <span><a class="dtable__link" href="/office/listings/<%= __(l.id) %>"><%= __(l.title) %></a><span class="dtable__sub"><%= __("صور") %> <%= __(l.photoCount) %></span></span>
+            </span>
+          </td>
+          <td data-label="<%= __("الحالة") %>"><span class="badge badge--listing-<%= __(l.status) %>"><%= __(statusLabels[l.status]) %></span><% if (l.adminHidden) { %> <span class="badge badge--bill-danger"><%= __("أخفته الإدارة") %></span><% } %></td>
+          <td data-label="<%= __("الإيجار السنوي") %>" class="num"><%= __(fmt(l.price)) %> <span class="dtable__unit"><%= __("ريال") %></span></td>
+          <td data-label="<%= __("الاستفسارات") %>" class="num"><%= __(l.inquiryCount) %></td>
+          <td data-label="<%= __("ينتهي") %>" class="nowrap"><% if (l.status === 'published') { %><span dir="ltr"><%= __(stamp(l.expiresAt)) %></span><% } else { %>—<% } %></td>
+          <td class="dtable__actions"><a class="btn btn--ghost btn--small" href="/office/listings/<%= __(l.id) %>"><%= __("فتح") %></a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>
 <% if (!rows.length) { %><section class="card empty-card"><p class="lead"><%= __("لا توجد إعلانات بعد. اختر وحدة شاغرة وأنشئ إعلاناً.") %></p><a href="/office/listings/new" class="btn btn--primary"><%= __("إعلان جديد") %></a></section><% } %>

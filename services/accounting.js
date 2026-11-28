@@ -247,8 +247,11 @@ async function monthSummary(pool, officeId, period) {
   }
   const top = Math.max(1, ...trend.map((m) => Math.max(m.collected, m.expenses)));
   for (const m of trend) {
-    m.collectedPct = Math.round((m.collected / top) * 100);
-    m.expensesPct = Math.round((m.expenses / top) * 100);
+    // A non-zero amount always shows a visible bar (at least 6%), so small
+    // expenses next to a large rent month are still seen.
+    const pct = (v) => (v > 0 ? Math.max(6, Math.round((v / top) * 100)) : 0);
+    m.collectedPct = pct(m.collected);
+    m.expensesPct = pct(m.expenses);
   }
 
   const byCategory = {};
@@ -340,6 +343,12 @@ async function landlordBalanceUntil(scoped, landlordId, to, bp) {
   const by = Object.fromEntries(sums.map((s) => [s.kind, Number(s.h)]));
   const rentH = Number(rent.h);
   return rentH + (by.income || 0) - (by.expense || 0) - (by.owner_payout || 0) - commissionOn(rentH, bp);
+}
+
+/** All-time balance of one landlord of this office, in halalas. */
+async function currentBalance(pool, officeId, landlordId) {
+  const scoped = scopeToOffice(pool, officeId);
+  return landlordBalanceUntil(scoped, landlordId, null, await commissionBp(pool, officeId));
 }
 
 /** Landlords of the office with this month's rent and their balance at the month end. */
@@ -443,6 +452,7 @@ async function formOptions(pool, officeId) {
 }
 
 module.exports = {
+  currentBalance,
   KINDS,
   CATEGORIES,
   LIMITS,

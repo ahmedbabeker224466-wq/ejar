@@ -1,14 +1,20 @@
 <% if (list.rows.length) { %>
-  <ul class="action-list">
-    <% list.rows.forEach(function (c) { %>
-      <li>
-        <a href="/office/contracts/<%= __(c.id) %>">
-          <span><%= __(c.unit_label || __('وحدة')) %><%= __(c.tenant_label ? ` · ${c.tenant_label}` : '') %> · <span dir="ltr"><%= __(c.start_date) %></span> <%= __("إلى") %> <span dir="ltr"><%= __(c.end_date) %></span></span>
-          <span class="badge badge--stage-<%= __(c.status) %>"><%= __(stageLabels[c.status]) %></span>
-        </a>
-      </li>
-    <% }) %>
-  </ul>
+  <div class="dtable-wrap dtable-wrap--mini">
+    <table class="dtable">
+      <thead><tr><th scope="col"><%= __("الوحدة") %></th><th scope="col"><%= __("المستأجر") %></th><th scope="col"><%= __("المدة") %></th><th scope="col"><%= __("المرحلة") %></th><th scope="col"><span class="visually-hidden"><%= __("إجراء") %></span></th></tr></thead>
+      <tbody>
+        <% list.rows.forEach(function (c) { %>
+          <tr>
+            <td class="dtable__main" data-label="<%= __("الوحدة") %>"><a class="dtable__link" href="/office/contracts/<%= __(c.id) %>"><%= __(c.unit_label || __('وحدة')) %></a></td>
+            <td data-label="<%= __("المستأجر") %>"><%= __(c.tenant_label || '—') %></td>
+            <td data-label="<%= __("المدة") %>" class="nowrap"><span dir="ltr"><%= __(c.start_date) %></span> <%= __("إلى") %> <span dir="ltr"><%= __(c.end_date) %></span></td>
+            <td data-label="<%= __("المرحلة") %>"><span class="badge badge--stage-<%= __(c.status) %>"><%= __(stageLabels[c.status]) %></span></td>
+            <td class="dtable__actions"><a class="btn btn--ghost btn--small" href="/office/contracts/<%= __(c.id) %>"><%= __("فتح") %></a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
   <% if (list.total > list.rows.length) { %><p><a href="<%= __(more) %>" class="btn btn--secondary btn--small"><%= __("عرض كل العقود") %></a></p><% } %>
 <% } else { %>
   <p class="muted"><%= __("لا توجد عقود بعد.") %></p>

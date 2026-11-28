@@ -1,64 +1,119 @@
+<%
+  const keep = (extra) => {
+    const p = new URLSearchParams();
+    if (filters.q) p.set('q', filters.q);
+    if (filters.landlordId) p.set('landlord', String(filters.landlordId));
+    Object.entries(extra).forEach(([k, v]) => { if (v) p.set(k, v); });
+    const t = p.toString();
+    return '/office/payments' + (t ? '?' + t : '');
+  };
+%>
 <div class="page-head">
-  <h1><%= __("الدفعات المتأخرة") %></h1>
-  <a href="<%= __(csvUrl) %>" class="btn btn--secondary btn--small"><%= __("تصدير") %> CSV</a>
+  <h1><%= __("الدفعات") %></h1>
+  <% if (view === 'late') { %><a href="<%= __(csvUrl) %>" class="btn btn--secondary btn--small"><%= __("تصدير المتأخرات") %> CSV</a><% } %>
 </div>
 
-<form class="card filter-bar" method="get" action="/office/payments" role="search">
-  <div class="field">
-    <label for="q"><%= __("بحث باسم الوحدة") %></label>
-    <input id="q" name="q" class="input" type="search" maxlength="60" value="<%= __(filters.q) %>">
+<nav class="seg" aria-label="<%= __("نوع الدفعات") %>">
+  <a class="seg__item" href="<%= keep({}) %>" <%- view === 'late' ? 'aria-current="page"' : '' %>><%= __("المتأخرة") %></a>
+  <a class="seg__item" href="<%= keep({ view: 'upcoming' }) %>" <%- view === 'upcoming' ? 'aria-current="page"' : '' %>><%= __("القادمة خلال 30 يوماً") %></a>
+  <a class="seg__item" href="<%= keep({ view: 'paid' }) %>" <%- view === 'paid' ? 'aria-current="page"' : '' %>><%= __("المحصّلة هذا الشهر") %></a>
+</nav>
+
+<form class="fbar" method="get" action="/office/payments" role="search" data-auto>
+  <% if (view !== 'late') { %><input type="hidden" name="view" value="<%= __(view) %>"><% } %>
+  <div class="fbar__search">
+    <label for="q" class="visually-hidden"><%= __("بحث باسم الوحدة") %></label>
+    <input id="q" name="q" class="input" type="search" maxlength="60" value="<%= __(filters.q) %>" placeholder="<%= __("بحث باسم الوحدة") %>">
   </div>
-  <div class="filter-grid">
-    <div class="field">
-      <label for="landlord"><%= __("المالك") %></label>
-      <select id="landlord" name="landlord" class="select">
-        <option value=""><%= __("الكل") %></option>
-        <% landlords.forEach(function (l) { %><option value="<%= __(l.id) %>" <%= __(filters.landlordId === Number(l.id) ? 'selected' : '') %>><%= __(l.label) %></option><% }) %>
-      </select>
-    </div>
-    <div class="field">
-      <label for="days"><%= __("تأخر لا يقل عن") %></label>
-      <select id="days" name="days" class="select">
-        <option value=""><%= __("أي مدة") %></option>
-        <% buckets.forEach(function (d) { %><option value="<%= __(d) %>" <%= __(filters.minDays === d ? 'selected' : '') %>><%= __(`${d} يوم`) %></option><% }) %>
-      </select>
-    </div>
-    <div class="field">
-      <label for="from"><%= __("استحقاق من") %></label>
-      <input id="from" name="from" class="input" type="date" value="<%= __(filters.from) %>">
-    </div>
-    <div class="field">
-      <label for="to"><%= __("استحقاق إلى") %></label>
-      <input id="to" name="to" class="input" type="date" value="<%= __(filters.to) %>">
-    </div>
-  </div>
-  <button type="submit" class="btn btn--secondary btn--block"><%= __("عرض") %></button>
+  <label for="landlord" class="visually-hidden"><%= __("المالك") %></label>
+  <select id="landlord" name="landlord" class="select">
+    <option value=""><%= __("كل الملاك") %></option>
+    <% landlords.forEach(function (l) { %><option value="<%= __(l.id) %>" <%= __(filters.landlordId === Number(l.id) ? 'selected' : '') %>><%= __(l.label) %></option><% }) %>
+  </select>
+  <% if (view === 'late') { %>
+    <label for="days" class="visually-hidden"><%= __("تأخر لا يقل عن") %></label>
+    <select id="days" name="days" class="select">
+      <option value=""><%= __("أي مدة تأخر") %></option>
+      <% buckets.forEach(function (d) { %><option value="<%= __(d) %>" <%= __(filters.minDays === d ? 'selected' : '') %>><%= __(`تأخر ${d} يوم فأكثر`) %></option><% }) %>
+    </select>
+    <label class="fbar__date"><span><%= __("من") %></span><input id="from" name="from" class="input" type="date" value="<%= __(filters.from) %>"></label>
+    <label class="fbar__date"><span><%= __("إلى") %></span><input id="to" name="to" class="input" type="date" value="<%= __(filters.to) %>"></label>
+  <% } %>
+  <button type="submit" class="btn btn--secondary fbar__go"><%= __("عرض") %></button>
+  <% if (filtered) { %><a href="<%= view === 'late' ? '/office/payments' : '/office/payments?view=' + view %>" class="btn btn--ghost fbar__clear"><%= __("مسح") %></a><% } %>
 </form>
 
-<section class="stats" aria-label="<%= __("ملخص المتأخرات") %>">
-  <div class="stat card"><p class="stat__value"><%= __(total) %></p><p class="stat__label"><%= __("دفعات متأخرة") %></p></div>
-  <div class="stat card"><p class="stat__value"><%= __(fmt(remainingHalalas)) %></p><p class="stat__label"><%= __("المتبقي (ريال)") %></p></div>
+<section class="stats" aria-label="<%= __("ملخص") %>">
+  <% if (view === 'late') { %>
+    <div class="stat card"><p class="stat__value"><%= __(total) %></p><p class="stat__label"><%= __("دفعات متأخرة") %></p></div>
+    <div class="stat card"><p class="stat__value"><%= __(fmt(remainingHalalas)) %></p><p class="stat__label"><%= __("المتبقي (ريال)") %></p></div>
+  <% } else if (view === 'upcoming') { %>
+    <div class="stat card"><p class="stat__value"><%= __(total) %></p><p class="stat__label"><%= __("دفعات قادمة") %></p></div>
+    <div class="stat card"><p class="stat__value"><%= __(fmt(remainingHalalas)) %></p><p class="stat__label"><%= __("المتوقع (ريال)") %></p></div>
+  <% } else { %>
+    <div class="stat card"><p class="stat__value"><%= __(total) %></p><p class="stat__label"><%= __("مبالغ مسجلة") %></p></div>
+    <div class="stat card"><p class="stat__value"><%= __(fmt(sumHalalas)) %></p><p class="stat__label"><%= __("المحصّل (ريال)") %></p></div>
+  <% } %>
 </section>
 
 <% if (rows.length === 0) { %>
   <section class="card empty-card">
-    <p class="lead"><%= __(filtered ? __('لا توجد دفعات متأخرة تطابق البحث.') : __('لا توجد دفعات متأخرة. ممتاز!')) %></p>
+    <p class="lead"><%= __(view === 'late' ? (filtered ? __('لا توجد دفعات متأخرة تطابق البحث.') : __('لا توجد دفعات متأخرة. ممتاز!')) : view === 'upcoming' ? __('لا توجد دفعات مستحقة خلال 30 يوماً.') : __('لم يُسجَّل تحصيل هذا الشهر بعد.')) %></p>
     <% if (filtered) { %><a href="/office/payments" class="btn btn--secondary"><%= __("عرض الكل") %></a><% } %>
   </section>
+<% } else if (view === 'paid') { %>
+  <div class="dtable-wrap">
+    <table class="dtable">
+      <thead><tr><th scope="col"><%= __("الوحدة") %></th><th scope="col"><%= __("المالك") %></th><th scope="col"><%= __("تاريخ الدفع") %></th><th scope="col"><%= __("الطريقة") %></th><th scope="col" class="num"><%= __("المبلغ") %></th><th scope="col"><span class="visually-hidden"><%= __("إجراء") %></span></th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (r) { %>
+          <tr data-pay-row>
+            <td class="dtable__main" data-label="<%= __("الوحدة") %>"><a class="dtable__link" href="/office/contracts/<%= __(r.contract_id) %>#tab-payments"><%= __(r.unit_label || __('وحدة')) %></a></td>
+            <td data-label="<%= __("المالك") %>"><%= __(r.landlord_label || '—') %></td>
+            <td data-label="<%= __("تاريخ الدفع") %>" class="nowrap"><span dir="ltr"><%= __(String(r.paid_on).slice(0, 10)) %></span></td>
+            <td data-label="<%= __("الطريقة") %>"><%= __(methods[r.method] || '—') %></td>
+            <td data-label="<%= __("المبلغ") %>" class="num"><%= __(fmt(r.amountHalalas)) %> <span class="dtable__unit"><%= __("ريال") %></span></td>
+            <td class="dtable__actions"><a class="btn btn--ghost btn--small" href="/office/contracts/<%= __(r.contract_id) %>/receipt"><%= __("الإيصال") %></a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
 <% } else { %>
-  <ul class="item-list">
-    <% rows.forEach(function (r) { %>
-      <li class="item">
-        <div class="item__title">
-          <a href="/office/contracts/<%= __(r.contract_id) %>#payments"><%= __(r.unit_label || __('وحدة')) %></a>
-          <span class="badge badge--pay-late"><%= __(`متأخرة ${r.daysOverdue} يوم`) %></span>
-          <% if (r.status === 'tenant_reported') { %><span class="badge badge--pay-tenant_reported"><%= __("أبلغ المستأجر بالدفع") %></span><% } %>
-        </div>
-        <p class="item__meta"><%= __("المالك:") %> <%= __(r.landlord_label || '—') %> · <%= __("الاستحقاق") %> <span dir="ltr"><%= __(String(r.due_date).slice(0, 10)) %></span></p>
-        <p class="item__meta"><%= __("المبلغ") %> <%= __(fmt(r.totalHalalas)) %> · <%= __("المدفوع") %> <%= __(fmt(r.paidHalalas)) %> · <strong><%= __("المتبقي") %> <%= __(fmt(r.remainingHalalas)) %> <%= __("ريال") %></strong></p>
-      </li>
-    <% }) %>
-  </ul>
+  <div class="dtable-wrap">
+    <table class="dtable">
+      <thead><tr>
+        <th scope="col"><%= __("الوحدة") %></th>
+        <th scope="col"><%= __("المالك") %></th>
+        <th scope="col"><%= __("الاستحقاق") %></th>
+        <th scope="col"><%= __("الحالة") %></th>
+        <th scope="col" class="num"><%= __("المبلغ") %></th>
+        <th scope="col" class="num"><%= __("المدفوع") %></th>
+        <th scope="col" class="num"><%= __("المتبقي") %></th>
+        <th scope="col"><span class="visually-hidden"><%= __("إجراء") %></span></th>
+      </tr></thead>
+      <tbody>
+        <% rows.forEach(function (r) { %>
+          <tr data-pay-row>
+            <td class="dtable__main" data-label="<%= __("الوحدة") %>"><a class="dtable__link" href="/office/contracts/<%= __(r.contract_id) %>#tab-payments"><%= __(r.unit_label || __('وحدة')) %></a></td>
+            <td data-label="<%= __("المالك") %>"><%= __(r.landlord_label || '—') %></td>
+            <td data-label="<%= __("الاستحقاق") %>" class="nowrap"><span dir="ltr"><%= __(String(r.due_date).slice(0, 10)) %></span></td>
+            <td data-label="<%= __("الحالة") %>">
+              <% if (view === 'late') { %><span class="badge badge--pay-late"><%= __(`متأخرة ${r.daysOverdue} يوم`) %></span><% } else { %><span class="badge badge--pay-due"><%= __(r.daysLeft === 0 ? __('تستحق اليوم') : `بعد ${r.daysLeft} يوم`) %></span><% } %>
+              <% if (r.status === 'tenant_reported') { %><span class="badge badge--pay-tenant_reported"><%= __("أبلغ المستأجر بالدفع") %></span><% } %>
+            </td>
+            <td data-label="<%= __("المبلغ") %>" class="num"><%= __(fmt(r.totalHalalas)) %></td>
+            <td data-label="<%= __("المدفوع") %>" class="num" data-paid><%= __(fmt(r.paidHalalas)) %></td>
+            <td data-label="<%= __("المتبقي") %>" class="num" data-remaining><strong><%= __(fmt(r.remainingHalalas)) %></strong> <span class="dtable__unit"><%= __("ريال") %></span></td>
+            <td class="dtable__actions">
+              <a class="btn btn--wa btn--small" href="<%= waLink(r) %>" target="_blank" rel="noopener noreferrer"><%= __("ذكّر بواتساب") %></a>
+              <a class="btn btn--ghost btn--small" href="/office/contracts/<%= __(r.contract_id) %>#tab-payments"><%= __("تسجيل دفعة") %></a>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
   <% if (pages > 1) { %>
     <nav class="pager" aria-label="<%= __("الصفحات") %>">
       <% if (prevUrl) { %><a class="btn btn--secondary" href="<%= __(prevUrl) %>"><%= __("السابق") %></a><% } else { %><span></span><% } %>
@@ -66,4 +121,5 @@
       <% if (nextUrl) { %><a class="btn btn--secondary" href="<%= __(nextUrl) %>"><%= __("التالي") %></a><% } else { %><span></span><% } %>
     </nav>
   <% } %>
+  <p class="muted"><%= __("زر «ذكّر بواتساب» يفتح واتساب برسالة جاهزة، وتختار أنت المحادثة قبل الإرسال.") %></p>
 <% } %>

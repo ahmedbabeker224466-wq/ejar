@@ -322,36 +322,36 @@ test('overdue list: filters, pagination, partial payments, CSV with BOM and neut
   const page = (query = '') => http.request(`/office/payments${query}`, { cookie: o.cookie });
 
   const all = (await page()).text;
-  assert.match(all, /الدفعات المتأخرة/);
+  assert.match(all, /aria-current="page">المتأخرة/);
   const overdueCount = async (id) => (await payments(id)).filter((p) => String(p.due_date).slice(0, 10) < day).length;
   const total = (await overdueCount(a)) + (await overdueCount(a2)) + (await overdueCount(b));
   assert.ok(total > 20, `fixture has ${total} overdue installments`);
   assert.match(all, new RegExp(`<p class="stat__value">${total}</p>`));
-  assert.equal((all.match(/class="item"/g) || []).length, 20, '20 per page');
-  assert.equal(((await page('?page=2')).text.match(/class="item"/g) || []).length, total - 20);
+  assert.equal((all.match(/data-pay-row/g) || []).length, 20, '20 per page');
+  assert.equal(((await page('?page=2')).text.match(/data-pay-row/g) || []).length, total - 20);
   assert.match(all, /صفحة 1 من 2/);
 
   const onlyB = (await page(`?landlord=${landlordB}`)).text;
   const bOverdue = await overdueCount(b);
-  assert.equal((onlyB.match(/class="item"/g) || []).length, bOverdue);
+  assert.equal((onlyB.match(/data-pay-row/g) || []).length, bOverdue);
   assert.doesNotMatch(onlyB, /شقة 1-1/);
-  assert.equal(((await page(`?q=${encodeURIComponent('شقة 1-1')}`)).text.match(/class="item"/g) || []).length, await overdueCount(a));
-  assert.match((await page('?days=90')).text, /class="item"/);
+  assert.equal(((await page(`?q=${encodeURIComponent('شقة 1-1')}`)).text.match(/data-pay-row/g) || []).length, await overdueCount(a));
+  assert.match((await page('?days=90')).text, /data-pay-row/);
   const none = (await page(`?from=${day}&to=${day}&landlord=${landlordB}`)).text;
   assert.match(none, /لا توجد دفعات متأخرة تطابق البحث/);
-  assert.equal(((await page(`?from=${day}&to=${day}`)).text.match(/class="item"/g) || []).length, 0);
-  assert.match((await page('?from=bogus&days=5000&landlord=abc&page=-3')).text, /الدفعات المتأخرة/, 'bad filters are ignored, not fatal');
+  assert.equal(((await page(`?from=${day}&to=${day}`)).text.match(/data-pay-row/g) || []).length, 0);
+  assert.match((await page('?from=bogus&days=5000&landlord=abc&page=-3')).text, /aria-current="page">المتأخرة/, 'bad filters are ignored, not fatal');
 
   // A partial payment reduces the remaining; a full one removes the row; waived rows are never listed.
   const [first] = await payments(b);
   await record(o.cookie, b, first.id, { amount: '1000', paid_on: day, method: 'cash' });
   const partial = (await page(`?landlord=${landlordB}`)).text;
-  assert.match(partial, /المدفوع 1,000\.00 · <strong>المتبقي 2,000\.00 ريال/);
+  assert.match(partial, /data-paid>1,000\.00<\/td>\s*<td[^>]*data-remaining><strong>2,000\.00<\/strong>/);
   await record(o.cookie, b, first.id, { amount: '2000', paid_on: day, method: 'cash' });
-  assert.equal(((await page(`?landlord=${landlordB}`)).text.match(/class="item"/g) || []).length, bOverdue - 1);
+  assert.equal(((await page(`?landlord=${landlordB}`)).text.match(/data-pay-row/g) || []).length, bOverdue - 1);
   const [second] = (await payments(b)).slice(1);
   await db.pool.query("UPDATE contract_payments SET status = 'waived' WHERE id = ?", [second.id]);
-  assert.equal(((await page(`?landlord=${landlordB}`)).text.match(/class="item"/g) || []).length, bOverdue - 2);
+  assert.equal(((await page(`?landlord=${landlordB}`)).text.match(/data-pay-row/g) || []).length, bOverdue - 2);
 
   // Staff may read it (payments.read); CSV: BOM, neutralized formula, only nicknames.
   assert.equal((await http.request('/office/payments', { cookie: staff })).status, 200);

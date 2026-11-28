@@ -15,6 +15,7 @@ const { sendCsv } = require('../services/csv');
 const { parseId } = require('../services/landlords');
 const { scopeToOffice } = require('../services/scopeToOffice');
 const { riyadhDate } = require('../services/contractDates');
+const dates = require('../services/contractDates');
 const { requirePerm } = require('../middleware/permissions');
 const { csvLimit } = require('../middleware/csvLimit');
 const { requireFeature } = require('../services/features');
@@ -62,20 +63,47 @@ function overdueUrl(filters, page, extra = '') {
   return `/office/payments${extra}${text ? `?${text}` : ''}`;
 }
 
+const VIEWS = ['late', 'upcoming', 'paid'];
+
+/** wa.me link with a ready reminder text and no number: the office picks the chat. */
+function whatsappReminder(officeName, row, fmt) {
+  const due = String(row.due_date).slice(0, 10);
+  const text = `السلام عليكم، تذكير بدفعة إيجار ${row.unit_label || 'الوحدة'} بمبلغ ${fmt(row.remainingHalalas)} ريال، وقد استحقت في ${due}. نرجو السداد، وشكراً لكم. ${officeName}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
 router.get('/office/payments', requirePerm('payments.read'), wrap(async (req, res) => {
   const day = today();
+  const view = VIEWS.includes(req.query.view) ? req.query.view : 'late';
   const filters = entries.parseOverdueFilters(req.query, day);
-  const list = await entries.overdueList(db.pool, req.office.id, { today: day, filters, page: req.query.page });
   const landlords = await scopeToOffice(db.pool, req.office.id).query('SELECT id, label FROM landlords WHERE office_id = :office_id ORDER BY label ASC');
-  return res.render('payments/overdue', {
-    title: 'الدفعات المتأخرة',
-    ...list,
+  const month = day.slice(0, 7);
+  const base = {
+    title: 'الدفعات',
+    view,
     filters,
     landlords,
     buckets: entries.OVERDUE_BUCKETS,
     fmt: money.formatHalalas,
+    methods: entries.METHODS,
+    month,
     filtered: Boolean(filters.q || filters.landlordId || filters.minDays || filters.from || filters.to),
     csvUrl: overdueUrl(filters, 1, '.csv'),
+    waLink: (row) => whatsappReminder(req.office.name, row, money.formatHalalas),
+  };
+  if (view === 'upcoming') {
+    const list = await entries.upcomingList(db.pool, req.office.id, { today: day, filters });
+    return res.render('payments/overdue', { ...base, ...list, page: 1, pages: 1, prevUrl: null, nextUrl: null });
+  }
+  if (view === 'paid') {
+    const { from } = dates.monthRange(month);
+    const list = await entries.collectedList(db.pool, req.office.id, { from, to: day, filters });
+    return res.render('payments/overdue', { ...base, ...list, page: 1, pages: 1, prevUrl: null, nextUrl: null });
+  }
+  const list = await entries.overdueList(db.pool, req.office.id, { today: day, filters, page: req.query.page });
+  return res.render('payments/overdue', {
+    ...base,
+    ...list,
     prevUrl: list.page > 1 ? overdueUrl(filters, list.page - 1) : null,
     nextUrl: list.page < list.pages ? overdueUrl(filters, list.page + 1) : null,
   });

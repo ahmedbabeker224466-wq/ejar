@@ -95,10 +95,11 @@
         <%- include('../../partials/payment-entries', { p: p, base: `/office/contracts/${contract.id}/payments/${p.id}`, canRecord: canPay, undoable: undoable, fmt: fmt, methods: entryMethods, roleLabels: entryRoleLabels, today: today }) %>
         <% if (p.status === 'tenant_reported') { %>
           <p class="muted"><%= __("أبلغ المستأجر أنه دفع") %><%= __(p.reportedOn ? ` في ${p.reportedOn}` : '') %>. <%= __("تأكّد من وصول المبلغ.") %></p>
+          <% if (p.report_receipt) { %><p><a class="btn btn--ghost btn--small" href="/office/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/report-receipt" target="_blank" rel="noopener"><%= __("عرض صورة الإيصال من المستأجر") %></a></p><% } %>
           <% if (canPay) { %>
             <div class="button-row">
-              <form method="post" action="/office/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/confirm"><button type="submit" class="btn btn--primary"><%= __("تأكيد الدفع") %></button></form>
-              <form method="post" action="/office/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/reject"><button type="submit" class="btn btn--secondary"><%= __("رفض البلاغ") %></button></form>
+              <form method="post" action="/office/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/confirm"><button type="submit" class="btn btn--success"><%= __("تأكيد الدفع") %></button></form>
+              <form method="post" action="/office/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/reject"><button type="submit" class="btn btn--danger"><%= __("رفض البلاغ") %></button></form>
             </div>
           <% } %>
         <% } %>

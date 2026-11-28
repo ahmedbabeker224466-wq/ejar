@@ -372,7 +372,7 @@ async function changeStatus(pool, officeId, { requestId, to, actorId, ip }) {
     title: `تحديث طلب الصيانة: ${request.unit_label || 'وحدة'}`,
     body: `أصبحت حالة الطلب: ${STATUSES[to]}.`,
     audiences: [
-      { kind: 'tenant', users: request.reported_by ? [Number(request.reported_by)] : [] },
+      { kind: 'tenant', users: request.reported_by && request.source !== 'office' ? [Number(request.reported_by)] : [] },
       { kind: 'landlord', users: await landlordRecipient(pool, officeId, request) },
       { kind: 'office', users: request.assigned_to ? [Number(request.assigned_to)] : [] },
     ],
@@ -475,7 +475,92 @@ async function photoForUser(pool, user, photoId, { membership = null, landlordLi
   return null;
 }
 
+// ------------------------------------------------------------ opened by the office
+
+/** The office's units that can take a request, with their current contract id (if any). */
+async function unitsForOfficeRequest(pool, officeId) {
+  const rows = await scopeToOffice(pool, officeId).query(
+    `SELECT u.id, u.label, l.label AS landlord_label,
+            (SELECT c.id FROM contracts c WHERE c.unit_id = u.id AND c.office_id = :office_id
+               AND c.status NOT IN ('terminated','renewed','ended') ORDER BY c.start_date DESC LIMIT 1) AS contract_id
+       FROM units u LEFT JOIN landlords l ON l.id = u.landlord_id AND l.office_id = :office_id
+      WHERE u.office_id = :office_id ORDER BY l.label, u.label LIMIT 1000`,
+  );
+  return rows.map((r) => ({ id: Number(r.id), label: r.label, landlordLabel: r.landlord_label, contractId: r.contract_id === null ? null : Number(r.contract_id) }));
+}
+
+/**
+ * A request the office opens itself (a tenant called, an inspection). The unit
+ * must be this office's; the unit's current contract is linked when there is
+ * one. The tenant is not notified as the reporter (source 'office').
+ */
+async function createByOffice(pool, officeId, { unitId, values, actorId, ip }) {
+  const units = await unitsForOfficeRequest(pool, officeId);
+  const unit = units.find((u) => u.id === Number(unitId));
+  if (!unit) return { ok: false, error: 'unit' };
+  const id = await withTransaction(pool, async (conn) => {
+    const scoped = scopeToOffice(conn, officeId);
+    const newId = await scoped.insert('maintenance_requests', {
+      unit_id: unit.id,
+      contract_id: unit.contractId,
+      reported_by: actorId,
+      category: values.category,
+      description: values.description,
+      priority: values.priority,
+      status: 'new',
+      source: 'office',
+    });
+    await createAudit(conn).write(actorId, officeId, 'maintenance.create', 'maintenance_request', newId, null,
+      { category: values.category, priority: values.priority, source: 'office' }, ip);
+    return newId;
+  });
+  const request = await getRequest(pool, officeId, id);
+  await notify(pool, {
+    officeId,
+    request,
+    kind: 'maintenance_new',
+    title: `طلب صيانة جديد: ${request.unit_label || 'وحدة'}`,
+    body: `${request.categoryLabel} (${request.priorityLabel}) على ${request.unit_label || 'وحدة'}.`,
+    audiences: [{ kind: 'landlord', users: await landlordRecipient(pool, officeId, request) }],
+    actorId,
+    urgent: request.priority === 'high',
+  });
+  return { ok: true, id };
+}
+
+/**
+ * Saves the repair cost. With toLedger the cost also becomes an expense of the
+ * unit's landlord (category maintenance) in the accounting, once; after that
+ * the cost is fixed (void the ledger entry to correct it).
+ */
+async function setCost(pool, officeId, { requestId, amountHalalas, toLedger, today, actorId, ip }) {
+  const money = require('./money');
+  const request = await getRequest(pool, officeId, requestId);
+  if (!request) return { ok: false, error: 'not_found' };
+  if (request.cost_entry_id) return { ok: false, error: 'locked' };
+  const scoped = scopeToOffice(pool, officeId);
+  await scoped.query('UPDATE maintenance_requests SET cost = ? WHERE id = ? AND office_id = :office_id AND cost_entry_id IS NULL',
+    [money.toDecimal(amountHalalas), requestId]);
+  let entryId = null;
+  if (toLedger) {
+    const accounting = require('./accounting');
+    const made = await accounting.createEntry(pool, officeId, {
+      values: { kind: 'expense', category: 'maintenance', entry_date: today, amount: amountHalalas, landlord_id: null, unit_id: Number(request.unit_id), description: `صيانة: طلب رقم ${request.id}` },
+      actorId,
+      ip,
+    });
+    if (!made.ok) return { ok: false, error: 'ledger' };
+    entryId = made.id;
+    await scoped.query('UPDATE maintenance_requests SET cost_entry_id = ? WHERE id = ? AND office_id = :office_id', [entryId, requestId]);
+  }
+  await createAudit(pool).log(actorId, officeId, 'maintenance.cost', 'maintenance_request', requestId, null, { to_ledger: Boolean(entryId) }, ip);
+  return { ok: true, entryId };
+}
+
 module.exports = {
+  unitsForOfficeRequest,
+  createByOffice,
+  setCost,
   rateRequest,
   CATEGORIES,
   PRIORITIES,

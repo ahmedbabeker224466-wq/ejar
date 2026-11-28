@@ -39,6 +39,7 @@
         <h2><%= __("ابدأ تجهيز مكتبك") %></h2>
         <p class="muted"><%= __(doneCount) %> <%= __("من") %> <%= __(setupSteps.length) %> <%= __("خطوات مكتملة") %></p>
       </div>
+      <button type="button" class="btn btn--ghost btn--small" data-tour-open><%= __("جولة سريعة") %></button>
       <div class="setup__bar" role="progressbar" aria-valuemin="0" aria-valuemax="<%= setupSteps.length %>" aria-valuenow="<%= doneCount %>"><span class="pct-<%= Math.round(doneCount / setupSteps.length * 20) * 5 %>"></span></div>
     </div>
     <ol class="setup__list">
@@ -51,6 +52,29 @@
       <% }) %>
     </ol>
   </section>
+  <dialog class="tour" id="office-tour" data-tour aria-labelledby="tour-title">
+    <% const tourSteps = [
+      { nav: '/office', t: __('أهلاً بك في ميعاد'), d: __('هذه لوحة مكتبك: ترى فيها ما يحتاج إجراء اليوم والتحصيل والدفعات القادمة. خذ جولة قصيرة على الأقسام.') },
+      { nav: '/office/landlords', t: __('الملّاك'), d: __('أضف كل مالك باسم مختصر وجواله، ثم ادعه برمز ليتابع عقوده من حسابه.') },
+      { nav: '/office/units', t: __('العقارات والوحدات'), d: __('أضف وحداتك واحدة واحدة أو دفعة واحدة من ملف Excel بزر «استيراد من Excel».') },
+      { nav: '/office/contracts', t: __('العقود'), d: __('أضف العقد بتواريخه ومبالغه، أو ارفع ملفه من إيجار. نحسب المواعيد ونذكّرك قبلها.') },
+      { nav: '/office/payments', t: __('الدفعات'), d: __('تابع المتأخرة والقادمة والمحصّلة، وذكّر المستأجر بواتساب بضغطة.') },
+    ]; %>
+    <% tourSteps.forEach(function (st, i) { %>
+      <section class="tour__step" data-tour-step data-nav="<%= __(st.nav) %>" <%- i ? 'hidden' : '' %>>
+        <p class="tour__count"><bdi dir="ltr"><%= __(i + 1) %> / <%= __(tourSteps.length) %></bdi></p>
+        <h2 <%- i ? '' : 'id="tour-title"' %>><%= __(st.t) %></h2>
+        <p><%= __(st.d) %></p>
+      </section>
+    <% }) %>
+    <div class="tour__actions">
+      <button type="button" class="btn btn--ghost btn--small" data-tour-skip><%= __("تخطّي") %></button>
+      <span class="tour__spacer"></span>
+      <button type="button" class="btn btn--secondary btn--small" data-tour-prev><%= __("السابق") %></button>
+      <button type="button" class="btn btn--primary btn--small" data-tour-next data-last="<%= __("ابدأ العمل") %>" data-label="<%= __("التالي") %>"><%= __("التالي") %></button>
+    </div>
+  </dialog>
+  <script src="<%= assetUrl('/js/tour.js') %>" defer></script>
 <% } %>
 
 <section class="dh-kpis" aria-label="<%= __("أرقام المكتب") %>">

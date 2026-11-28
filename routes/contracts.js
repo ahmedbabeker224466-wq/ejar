@@ -81,6 +81,15 @@ function wrap(handler) {
   return (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 }
 
+function sendReceiptImage(res, name) {
+  const file = name ? require('../services/images').imagePath(name) : null;
+  if (!file) return res.status(404).render('errors/404', { title: 'الصفحة غير موجودة' });
+  res.set({ 'Content-Type': 'image/jpeg', 'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff' });
+  return res.sendFile(file, { dotfiles: 'allow', cacheControl: false, headers: { 'Cache-Control': 'private, no-store' } }, (err) => {
+    if (err && !res.headersSent) res.status(404).end();
+  });
+}
+
 async function loadContract(req, res, next) {
   try {
     req.contract = await contracts.getContract(db.pool, req.office.id, parseId(req.params.id));
@@ -196,6 +205,7 @@ async function renderForm(req, res, { values, errors = {}, preview = null, warni
     limit,
     aiFields,
     fromAi: values.source === 'ai',
+    aiOn: ai.aiConfig().enabled && (await features.aiAvailability(db.pool, req.office.id)).available,
     stageLabels: contracts.STAGE_LABELS,
     ...(await formOptions(req)),
   });
@@ -444,6 +454,13 @@ router.post('/office/contracts/:id/payments/:paymentId', requirePerm('payments.w
   const done = await contracts.setPaymentStatus(db.pool, req.office.id, req.contract.id, paymentId, { values, actorId: req.user.id, ip: req.ip });
   if (!done) return notFound(res);
   return res.redirect(`/office/contracts/${req.contract.id}?done=payment#payments`);
+}));
+
+// The photo the tenant attached to "I paid" (only while it waits for an answer).
+router.get('/office/contracts/:id/payments/:paymentId/report-receipt', requirePerm('payments.read'), loadContract, wrap(async (req, res) => {
+  const paymentId = parseId(req.params.paymentId);
+  const name = paymentId ? await feedback.reportReceiptName(db.pool, req.office.id, req.contract.id, paymentId) : null;
+  return sendReceiptImage(res, name);
 }));
 
 // The tenant said "I paid": the office confirms (paid) or rejects (back to due).

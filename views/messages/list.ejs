@@ -1,5 +1,6 @@
 <%- include('../partials/area-nav') %>
-<div class="page-head"><h1><%= __("الرسائل") %></h1></div>
+<% const unreadThreads = rows.filter(function (t) { return t.unread; }).length; %>
+<div class="page-head"><h1><%= __("الرسائل") %></h1><% if (unreadThreads) { %><span class="badge badge--soon"><%= __(unreadThreads) %> <%= __("محادثات فيها رسائل جديدة") %></span><% } %></div>
 <% if (rows.length === 0) { %>
   <section class="card empty-card">
     <p class="lead"><%= __(kind === 'office' ? __('لا توجد محادثات بعد. افتح صفحة أي عقد واضغط "الرسائل" لبدء محادثة مع المالك والمستأجر.') : __('لا توجد عقود لبدء محادثة عليها.')) %></p>
@@ -7,7 +8,7 @@
 <% } else { %>
   <ul class="item-list">
     <% rows.forEach(function (t) { %>
-      <li class="thread-row">
+      <li class="thread-row<%= t.unread ? ' is-unread' : '' %>">
         <span class="thread-row__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
         <div class="thread-row__body">
           <a href="<%= __(base) %>/<%= __(t.id) %>" class="thread-row__link"><%= __(t.unit_label || __('عقد')) %></a>

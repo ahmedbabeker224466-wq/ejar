@@ -17,15 +17,21 @@
     <dt><%= __("الوحدات") %></dt><dd><%= __(landlord.units_count) %></dd>
     <% if (landlord.notes) { %><dt><%= __("ملاحظات") %></dt><dd class="pre-line"><%= __(landlord.notes) %></dd><% } %>
   </dl>
+  <% if (balance !== null) { %>
+    <div class="ll-balance<%= balance < 0 ? ' is-neg' : '' %>">
+      <div><span class="muted"><%= __("رصيد المالك لدى المكتب") %></span><strong dir="ltr"><%= __(fmtMoney(balance)) %></strong> <span class="muted"><%= __("ريال") %></span></div>
+      <a href="/office/accounting/owners/<%= __(landlord.id) %>" class="btn btn--secondary btn--small"><%= __("كشف الحساب") %></a>
+    </div>
+  <% } %>
   <div class="button-row">
     <a href="/office/landlords/<%= __(landlord.id) %>/edit" class="btn btn--secondary"><%= __("تعديل") %></a>
     <% if (landlord.is_active) { %>
       <form method="post" action="/office/landlords/<%= __(landlord.id) %>/deactivate">
-        <button type="submit" class="btn btn--secondary"><%= __("إيقاف المالك") %></button>
+        <button type="submit" class="btn btn--danger"><%= __("إيقاف المالك") %></button>
       </form>
     <% } else { %>
       <form method="post" action="/office/landlords/<%= __(landlord.id) %>/activate">
-        <button type="submit" class="btn btn--secondary"><%= __("إعادة التفعيل") %></button>
+        <button type="submit" class="btn btn--success"><%= __("إعادة التفعيل") %></button>
       </form>
     <% } %>
   </div>
@@ -85,16 +91,21 @@
 <section class="card detail-card" id="units">
   <h2><%= __("الوحدات") %> (<%= __(units.total) %>)</h2>
   <% if (units.rows.length) { %>
-    <ul class="action-list">
-      <% units.rows.forEach(function (u) { %>
-        <li>
-          <a href="/office/units/<%= __(u.id) %>">
-            <span><%= __(u.label) %><%= __(u.building_name ? ` · ${u.building_name}` : '') %></span>
-            <span class="badge badge--unit-<%= __(u.status) %>"><%= __(unitStatusLabels[u.status]) %></span>
-          </a>
-        </li>
-      <% }) %>
-    </ul>
+    <div class="dtable-wrap dtable-wrap--mini">
+      <table class="dtable">
+        <thead><tr><th scope="col"><%= __("الوحدة") %></th><th scope="col"><%= __("المبنى") %></th><th scope="col"><%= __("الحالة") %></th><th scope="col"><span class="visually-hidden"><%= __("إجراء") %></span></th></tr></thead>
+        <tbody>
+          <% units.rows.forEach(function (u) { %>
+            <tr>
+              <td class="dtable__main" data-label="<%= __("الوحدة") %>"><a class="dtable__link" href="/office/units/<%= __(u.id) %>"><%= __(u.label) %></a></td>
+              <td data-label="<%= __("المبنى") %>"><%= __(u.building_name || '—') %></td>
+              <td data-label="<%= __("الحالة") %>"><span class="badge badge--unit-<%= __(u.status) %>"><%= __(unitStatusLabels[u.status]) %></span></td>
+              <td class="dtable__actions"><a class="btn btn--ghost btn--small" href="/office/units/<%= __(u.id) %>"><%= __("فتح") %></a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
     <% if (units.total > units.rows.length) { %>
       <p><a href="/office/units?landlord=<%= __(landlord.id) %>" class="btn btn--secondary btn--small"><%= __("عرض كل الوحدات") %></a></p>
     <% } %>

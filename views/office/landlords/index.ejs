@@ -1,6 +1,9 @@
 <div class="page-head">
   <h1><%= __("الملّاك") %></h1>
-  <a href="/office/landlords/new" class="btn btn--primary"><%= __("إضافة مالك") %></a>
+  <div class="button-row">
+    <% if (can('units')) { %><a href="/office/import" class="btn btn--secondary"><%= __("استيراد من Excel") %></a><% } %>
+    <a href="/office/landlords/new" class="btn btn--primary"><%= __("إضافة مالك") %></a>
+  </div>
 </div>
 
 <% if (message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>

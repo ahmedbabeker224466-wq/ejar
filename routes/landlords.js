@@ -11,6 +11,8 @@ const landlords = require('../services/landlords');
 const invites = require('../services/invites');
 const unitsService = require('../services/units');
 const contractsService = require('../services/contracts');
+const accounting = require('../services/accounting');
+const money = require('../services/money');
 const { riyadhDate: riyadhToday } = require('../services/contractDates');
 const { scopeToOffice } = require('../services/scopeToOffice');
 const { withTransaction } = require('../services/transaction');
@@ -97,6 +99,8 @@ async function renderDetail(req, res, { status = 200, error = null } = {}) {
     unitStatusLabels: unitsService.STATUS_LABELS,
     contracts: await contractsService.listContracts(db.pool, req.office.id, { landlordId: landlord.id, pageSize: 20 }, riyadhToday(new Date())),
     stageLabels: contractsService.STAGE_LABELS,
+    balance: can(req.memberRole, 'accounting') ? await accounting.currentBalance(db.pool, req.office.id, landlord.id) : null,
+    fmtMoney: money.formatHalalas,
     message: MESSAGES[req.query.done] || null,
     error,
     canDelete:

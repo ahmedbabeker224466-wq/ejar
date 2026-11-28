@@ -12,18 +12,18 @@
     <p><%= __("منشور حتى") %> <strong dir="ltr"><%= __(stamp(listing.expiresAt)) %></strong> (<%= __("يُخفى تلقائياً بعد") %> <%= __(days) %> <%= __("يوماً ما لم تجدده).") %></p>
     <p><a href="<%= __(publicPath) %>" target="_blank" rel="noopener noreferrer"><%= __("عرض الصفحة العامة") %></a></p>
   <% } %>
-  <div class="button-row">
+  <div class="row-actions listing-actions">
     <% if (listing.status === 'draft' || listing.status === 'hidden') { %>
       <form method="post" action="/office/listings/<%= __(listing.id) %>/publish" class="publish-form">
         <% if (!listing.adLicense) { %>
           <label class="check publish-ack"><input type="checkbox" name="ack" value="1" required> <span><%= __("أقرّ بأن مكتبي مسؤول عن الحصول على ترخيص هذا الإعلان من الهيئة العامة للعقار.") %></span></label>
         <% } %>
-        <button type="submit" class="btn btn--primary"><%= __(listing.status === 'hidden' ? __('نشر مرة أخرى') : __('نشر الإعلان')) %></button>
+        <button type="submit" class="btn btn--success"><%= __(listing.status === 'hidden' ? __('نشر مرة أخرى') : __('نشر الإعلان')) %></button>
       </form>
     <% } %>
     <% if (listing.status === 'published') { %>
       <form method="post" action="/office/listings/<%= __(listing.id) %>/renew"><button type="submit" class="btn btn--primary"><%= __("تجديد") %> <%= __(days) %> <%= __("يوماً") %></button></form>
-      <form method="post" action="/office/listings/<%= __(listing.id) %>/hide"><button type="submit" class="btn btn--secondary"><%= __("إخفاء") %></button></form>
+      <form method="post" action="/office/listings/<%= __(listing.id) %>/hide"><button type="submit" class="btn btn--danger"><%= __("إخفاء") %></button></form>
     <% } %>
   </div>
   <p class="muted"><%= __("للنشر: الإيجار والحي ووصف قصير وصورة واحدة على الأقل، والوحدة شاغرة.") %></p>

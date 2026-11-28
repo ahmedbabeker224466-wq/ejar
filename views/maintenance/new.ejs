@@ -1,0 +1,42 @@
+<p class="back-link"><a href="/office/maintenance"><%= dir === 'rtl' ? '→' : '←' %> <%= __("كل طلبات الصيانة") %></a></p>
+<section class="card form-card">
+  <h1><%= __("طلب صيانة جديد") %></h1>
+  <p class="muted"><%= __("افتح الطلب بنفسك عندما يبلغك المستأجر بالهاتف أو عند معاينة الوحدة. يُربط الطلب بعقد الوحدة الحالي إن وجد، ويُبلَّغ المالك.") %></p>
+  <% if (!units.length) { %>
+    <div class="empty-note"><p><%= __("لا توجد وحدات بعد.") %></p><a href="/office/units/new" class="btn btn--primary"><%= __("إضافة وحدة") %></a></div>
+  <% } else { %>
+  <form method="post" action="/office/maintenance" novalidate>
+    <div class="field">
+      <label for="unit"><%= __("الوحدة") %></label>
+      <select id="unit" name="unit" class="select" required <%- errors.unit ? 'aria-invalid="true"' : '' %>>
+        <option value=""><%= __("اختر الوحدة") %></option>
+        <% units.forEach(function (u) { %><option value="<%= __(u.id) %>" <%= __(values.unit === String(u.id) ? 'selected' : '') %>><%= __(u.label) %><%= __(u.landlordLabel ? ` · ${u.landlordLabel}` : '') %></option><% }) %>
+      </select>
+      <% if (errors.unit) { %><p class="field-error"><%= __(errors.unit) %></p><% } %>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="category"><%= __("نوع المشكلة") %></label>
+        <select id="category" name="category" class="select" <%- errors.category ? 'aria-invalid="true"' : '' %>>
+          <option value=""><%= __("اختر") %></option>
+          <% Object.entries(labels.categories).forEach(function ([key, label]) { %><option value="<%= __(key) %>" <%= __(values.category === key ? 'selected' : '') %>><%= __(label) %></option><% }) %>
+        </select>
+        <% if (errors.category) { %><p class="field-error"><%= __(errors.category) %></p><% } %>
+      </div>
+      <div class="field">
+        <label for="priority"><%= __("الأولوية") %></label>
+        <select id="priority" name="priority" class="select">
+          <% Object.entries(labels.priorities).forEach(function ([key, label]) { %><option value="<%= __(key) %>" <%= __((values.priority || 'normal') === key ? 'selected' : '') %>><%= __(label) %></option><% }) %>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="description"><%= __("وصف المشكلة") %></label>
+      <textarea id="description" name="description" class="textarea" rows="4" maxlength="<%= limits.description %>" required <%- errors.description ? 'aria-invalid="true"' : '' %>><%= __(values.description) %></textarea>
+      <p class="field-hint"><%= __("حتى 500 حرف. لا تكتب أرقام هوية أو حسابات.") %></p>
+      <% if (errors.description) { %><p class="field-error"><%= __(errors.description) %></p><% } %>
+    </div>
+    <button type="submit" class="btn btn--primary btn--large"><%= __("فتح الطلب") %></button>
+  </form>
+  <% } %>
+</section>

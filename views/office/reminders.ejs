@@ -1,15 +1,16 @@
+<div class="page-head"><h1><%= __("التذكيرات والقنوات") %></h1></div>
 <%- include('../partials/office-subnav', { group: 'settings', active: '/office/settings/reminders' }) %>
 <% if (message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>
 <% if (warning) { %><div class="flash flash--warning" role="alert"><%= __(warning) %></div><% } %>
 <% if (test) { %><div class="flash flash--<%= __(test.ok ? 'success' : (test.status === 'skipped' ? 'warning' : 'danger')) %> channel-test-result" role="status" id="test-result"><%= __(test.text) %></div><% } %>
 
-<section class="card form-card">
-  <h1><%= __("قواعد التذكير") %></h1>
+<section class="card form-card form-card--wide">
+  <h2><%= __("قواعد التذكير") %></h2>
   <p class="muted"><%= __("اكتب الأيام مفصولة بفواصل. مواعيد القرار وتغيير الإيجار تُعد قبل الموعد، والتأخر وانتهاء العقد بعد التاريخ.") %></p>
   <% if (Object.keys(errors).some(function (k) { return kinds[k]; })) { %><div class="flash flash--danger" role="alert"><%= __("راجع الحقول المظللة بالأحمر.") %></div><% } %>
   <form method="post" action="/office/settings/reminders/rules" novalidate>
     <% Object.entries(kinds).forEach(function ([kind, rule]) { %>
-      <fieldset class="field">
+      <fieldset class="rule-row">
         <legend><%= __(rule.label) %></legend>
         <label class="check"><input type="checkbox" name="<%= __(kind) %>_enabled" value="1" <%= __(values[kind].enabled ? 'checked' : '') %>> <%= __("مفعّل") %></label>
         <label for="<%= __(kind) %>_days"><%= __(rule.direction === 'after' ? __('بعد التاريخ بـ (أيام)') : __('قبل الموعد بـ (أيام)')) %></label>
@@ -17,7 +18,7 @@
         <% if (errors[kind]) { %><p class="field-error"><%= __(errors[kind]) %></p><% } %>
       </fieldset>
     <% }) %>
-    <button type="submit" class="btn btn--primary btn--block btn--large"><%= __("حفظ القواعد") %></button>
+    <button type="submit" class="btn btn--primary btn--large"><%= __("حفظ القواعد") %></button>
   </form>
 </section>
 
@@ -25,6 +26,17 @@
   <h2><%= __("واتساب (Meta WhatsApp Cloud API)") %></h2>
   <% if (channels.whatsapp.configured) { %><p><span class="badge badge--link-joined"><%= __("مضبوط") %> ✓</span> <%= __("القالب:") %> <span dir="ltr"><%= __(channels.whatsapp.settings.template_name) %></span></p><% } %>
   <% const wa = (errors.whatsapp || {}); %>
+  <p class="muted"><%= __("واتساب اختياري: التذكيرات تصل دائماً في الموقع وبالبريد. يحتاج إرسالها بواتساب حساباً لدى Meta باسم مكتبك.") %></p>
+  <ol class="setup-steps">
+    <li><%= __("أنشئ حساباً في") %> <bdi dir="ltr">Meta for Developers</bdi> <%= __("وأضف منتج واتساب إلى تطبيقك.") %></li>
+    <li><%= __("من صفحة إعداد واجهة واتساب انسخ «معرّف رقم الهاتف».") %></li>
+    <li><%= __("أنشئ رمز وصول دائماً لمستخدم النظام وانسخه.") %></li>
+    <li><%= __("اعتمد قالب رسالة عربياً باسم") %> <bdi dir="ltr">aqdi_reminder</bdi> <%= __("فيه متغيران: العنوان ثم نص التذكير.") %></li>
+    <li><%= __("الصق القيم في النموذج واحفظ، ثم أرسل رسالة تجريبية من أسفل الصفحة.") %></li>
+  </ol>
+  <p class="muted"><%= __("إن وجدت الخطوات صعبة، راسل الدعم وسنساعدك في الضبط.") %> <a class="btn btn--ghost btn--small" href="/contact"><%= __("مراسلة الدعم") %></a></p>
+  <details class="adv-form" <%= __(Object.keys(wa).length ? 'open' : '') %>>
+  <summary><%= __(channels.whatsapp.configured ? __('تعديل إعدادات واتساب') : __('إدخال إعدادات واتساب')) %></summary>
   <form method="post" action="/office/settings/reminders/whatsapp" novalidate autocomplete="off">
     <div class="field">
       <label for="wa-id"><%= __("معرّف رقم الهاتف (Phone number ID)") %></label>
@@ -51,8 +63,9 @@
     <p class="field-hint"><%= __("القالب نص فيه متغيران:") %> {{1}} <%= __("العنوان و") %> {{2}} <%= __("نص التذكير.") %></p>
     <button type="submit" class="btn btn--primary btn--block"><%= __("حفظ إعدادات واتساب") %></button>
   </form>
+  </details>
   <% if (channels.whatsapp.configured) { %>
-    <form method="post" action="/office/settings/reminders/whatsapp/remove"><button type="submit" class="btn btn--secondary btn--block"><%= __("حذف إعدادات واتساب") %></button></form>
+    <form method="post" action="/office/settings/reminders/whatsapp/remove"><button type="submit" class="btn btn--danger"><%= __("حذف إعدادات واتساب") %></button></form>
   <% } %>
 </section>
 

@@ -38,7 +38,8 @@
     <dt><%= __("تاريخ الطلب") %></dt><dd dir="ltr"><%= __(createdAt) %></dd>
     <% if (changedAt) { %><dt><%= __("آخر تغيير للحالة") %></dt><dd dir="ltr"><%= __(changedAt) %></dd><% } %>
     <% if (kind === 'office') { %><dt><%= __("المسؤول") %></dt><dd><%= __(request.assigneeLabel || __('غير محدد')) %></dd><% } %>
-    <% if (kind === 'office' && request.vendor_name) { %><dt><%= __("الفني") %></dt><dd><%= __(request.vendor_name) %> · <%= __(tradeLabels[request.vendor_trade] || '') %> · <a href="tel:<%= vendorPhone %>" dir="ltr"><%= vendorPhone %></a></dd><% } %>
+    <% if (kind === 'office' && request.vendor_name) { %><dt><%= __("الفني") %></dt><dd><span class="vendor-line"><span><%= __(request.vendor_name) %> · <%= __(tradeLabels[request.vendor_trade] || '') %> · <bdi dir="ltr"><%= vendorPhone %></bdi></span><% if (vendorIntl) { %><a class="btn btn--secondary btn--small" href="tel:+<%= vendorIntl %>"><%= __("اتصال") %></a><a class="btn btn--wa btn--small" href="https://wa.me/<%= vendorIntl %>" target="_blank" rel="noopener noreferrer"><%= __("واتساب") %></a><% } %></span></dd><% } %>
+    <% if (kind === 'office' && request.source === 'office') { %><dt><%= __("المصدر") %></dt><dd><%= __("فتحه المكتب") %></dd><% } %>
     <% if (kind !== 'office' && request.assigned_vendor_id) { %><dt><%= __("الفني") %></dt><dd><%= __("تم تعيين فني للطلب") %></dd><% } %>
     <% if (kind === 'office' && request.tenant_rating) { %><dt><%= __("تقييم المستأجر") %></dt><dd><%= request.tenant_rating %> <%= __("من 5") %></dd><% } %>
   </dl>
@@ -60,33 +61,54 @@
     <% if (nextStatuses.length) { %>
       <form method="post" action="<%= __(base) %>/status" class="button-row">
         <% nextStatuses.forEach(function (s) { %>
-          <button type="submit" name="status" value="<%= __(s) %>" class="btn <%= __(s === 'rejected' ? 'btn--secondary' : 'btn--primary') %>"><%= __({ seen: __('تمت المشاهدة'), in_progress: __('بدء التنفيذ'), done: __('تم الإنجاز'), rejected: __('رفض الطلب') }[s]) %></button>
+          <button type="submit" name="status" value="<%= __(s) %>" class="btn <%= __(s === 'rejected' ? 'btn--danger' : s === 'done' ? 'btn--success' : 'btn--primary') %>"><%= __({ seen: __('تمت المشاهدة'), in_progress: __('بدء التنفيذ'), done: __('تم الإنجاز'), rejected: __('رفض الطلب') }[s]) %></button>
         <% }) %>
       </form>
     <% } else { %>
       <p class="muted"><%= __("أُغلق الطلب.") %></p>
     <% } %>
-    <form method="post" action="<%= __(base) %>/assign">
-      <div class="field">
-        <label for="assignee"><%= __("إسناد إلى عضو من الفريق") %></label>
-        <select id="assignee" name="assignee" class="select">
-          <option value=""><%= __("بدون مسؤول") %></option>
-          <% members.forEach(function (m) { %><option value="<%= __(m.user_id) %>" <%= __(Number(request.assigned_to) === m.user_id ? 'selected' : '') %>><%= __(m.display) %> (<%= __(m.roleLabel) %>)</option><% }) %>
-        </select>
+    <form method="post" action="<%= __(base) %>/assignment" class="mt-assign">
+      <div class="form-grid">
+        <div class="field">
+          <label for="assignee"><%= __("المسؤول من الفريق") %></label>
+          <select id="assignee" name="assignee" class="select">
+            <option value=""><%= __("بدون مسؤول") %></option>
+            <% members.forEach(function (m) { %><option value="<%= __(m.user_id) %>" <%= __(Number(request.assigned_to) === m.user_id ? 'selected' : '') %>><%= __(m.display) %> (<%= __(m.roleLabel) %>)</option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="vendor"><%= __("الفني المنفذ") %></label>
+          <select id="vendor" name="vendor" class="select">
+            <option value=""><%= __("بدون فني") %></option>
+            <% vendorList.forEach(function (v) { %><option value="<%= __(v.id) %>" <%= __(Number(request.assigned_vendor_id) === Number(v.id) ? 'selected' : '') %>><%= __(v.name) %> (<%= __(v.tradeLabel) %>)</option><% }) %>
+          </select>
+        </div>
       </div>
-      <button type="submit" class="btn btn--secondary btn--block"><%= __("حفظ الإسناد") %></button>
-    </form>
-    <form method="post" action="<%= __(base) %>/vendor">
-      <div class="field">
-        <label for="vendor"><%= __("الفني المنفذ") %></label>
-        <select id="vendor" name="vendor" class="select">
-          <option value=""><%= __("بدون فني") %></option>
-          <% vendorList.forEach(function (v) { %><option value="<%= __(v.id) %>" <%= __(Number(request.assigned_vendor_id) === Number(v.id) ? 'selected' : '') %>><%= __(v.name) %> (<%= __(v.tradeLabel) %>)</option><% }) %>
-        </select>
-        <p class="field-hint"><%= __("أضف الفنيين وأرقامهم من") %> <a href="/office/vendors"><%= __("صفحة الفنيين") %></a>. <%= __("رقم الفني لا يظهر للمستأجر أو المالك.") %></p>
+      <div class="row-actions">
+        <button type="submit" class="btn btn--primary"><%= __("حفظ") %></button>
+        <a class="btn btn--ghost btn--small" href="/office/vendors"><%= __("إدارة الفنيين") %></a>
       </div>
-      <button type="submit" class="btn btn--secondary btn--block"><%= __("حفظ الفني") %></button>
+      <p class="field-hint"><%= __("رقم الفني لا يظهر للمستأجر أو المالك.") %></p>
     </form>
+  </section>
+
+  <section class="card detail-card" id="cost">
+    <h2><%= __("تكلفة الإصلاح") %></h2>
+    <% if (request.cost_entry_id) { %>
+      <p><strong dir="ltr"><%= __(costText) %></strong> <%= __("ريال") %> · <span class="badge badge--calm"><%= __("مسجلة مصروفاً على المالك") %></span></p>
+      <% if (canLedger) { %><a class="btn btn--secondary btn--small" href="/office/accounting"><%= __("فتح المحاسبة") %></a><% } %>
+    <% } else { %>
+      <form method="post" action="<%= __(base) %>/cost" class="mt-cost">
+        <div class="field">
+          <label for="cost"><%= __("التكلفة (ريال)") %></label>
+          <input id="cost" name="cost" class="input" type="text" inputmode="decimal" dir="ltr" maxlength="20" value="<%= __(costText.replace(/,/g, '')) %>">
+        </div>
+        <% if (canLedger) { %>
+          <label class="check"><input type="checkbox" name="to_ledger" value="1" checked><span><%= __("سجّلها مصروفاً على مالك الوحدة في المحاسبة") %></span></label>
+        <% } %>
+        <button type="submit" class="btn btn--primary"><%= __("حفظ التكلفة") %></button>
+      </form>
+    <% } %>
   </section>
 <% } %>
 

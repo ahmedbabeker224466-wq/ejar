@@ -58,7 +58,7 @@ async function listTenants(pool, officeId, { q = '', status = '', page = 1 } = {
   const current = Math.min(Math.max(1, Number.parseInt(page, 10) || 1), pages);
 
   const rows = await scoped.query(
-    `SELECT c.id, c.tenant_label, c.contract_number, c.status,
+    `SELECT c.id, c.tenant_label, c.contract_number, c.status, c.end_date,
             c.unit_id, u.label AS unit_label,
             ${JOINED} AS joined, ${ACTIVE_INVITE} AS invited
        ${from}
@@ -74,6 +74,7 @@ async function listTenants(pool, officeId, { q = '', status = '', page = 1 } = {
         tenantLabel: r.tenant_label,
         contractNumber: r.contract_number,
         stage: r.status,
+        endDate: r.end_date instanceof Date ? r.end_date.toISOString().slice(0, 10) : String(r.end_date || '').slice(0, 10),
         unitId: r.unit_id === null ? null : Number(r.unit_id),
         unitLabel: r.unit_label,
         joinStatus: joined,

@@ -25,6 +25,8 @@ const paymentRoutes = require('./officePayments');
 const maintenanceRoutes = require('./maintenance');
 const messageRoutes = require('./messages');
 const teamRoutes = require('./team');
+const importRoutes = require('./import');
+const team = require('../services/team');
 const taskRoutes = require('./tasks');
 const reportRoutes = require('./reports');
 const accountingRoutes = require('./accounting');
@@ -189,7 +191,7 @@ router.post('/office/review/edit', onlyUnverifiedOwner, resubmitLimit, async (re
 // done(counts) ticks a step once the office has done it.
 const SETUP_STEPS = [
   { label: 'أضف أول مالك', hint: 'لقب المالك ومدينته وجواله، ويدخل لوحته برمز دعوة.', href: '/office/landlords/new', capability: 'landlords', done: (c) => c.landlordsTotal > 0 },
-  { label: 'أضف أول عقار أو وحدة', hint: 'المبنى ووحداته، أو وحدة مستقلة.', href: '/office/units/new', capability: 'units', done: (c) => c.units.total + c.units.buildings > 0 },
+  { label: 'أضف أول عقار أو وحدة', hint: 'المبنى ووحداته، أو وحدة مستقلة، أو استوردها كلها من ملف Excel.', href: '/office/units/new', capability: 'units', done: (c) => c.units.total + c.units.buildings > 0 },
   { label: 'أضف أول عقد', hint: 'ارفع ملف العقد من إيجار وتُقرأ التواريخ والمبالغ تلقائياً.', href: '/office/contracts/new', capability: 'contracts', done: (c) => c.contractsTotal > 0 },
   { label: 'ادعُ أحد أعضاء فريقك', hint: 'مدير أو موظف بجواله أو بريده.', href: '/office/team', capability: 'team', done: (c) => c.membersTotal > 1 },
   { label: 'فعّل قناة للتذكيرات', hint: 'تيليجرام أو واتساب ليصل التذكير خارج الموقع.', href: '/office/settings/reminders', capability: 'settings.office', done: (c) => c.channelsTotal > 0 },
@@ -248,6 +250,7 @@ router.use(leadRoutes);
 router.use(vendorRoutes);
 router.use(billingRoutes.office);
 router.use(listingRoutes);
+router.use(importRoutes);
 
 // ------------------------------------------------------------ search (top bar)
 
@@ -305,11 +308,25 @@ router.get('/office/tenants', requirePerm('tenants'), async (req, res, next) => 
 
 router.get('/office/audit', requirePerm('audit'), async (req, res, next) => {
   try {
-    const result = await officeAudit.listOfficeAudit(db.pool, req.office.id, { page: req.query.page });
-    const pageUrl = (page) => (page > 1 ? `/office/audit?page=${page}` : '/office/audit');
+    const filters = officeAudit.parseFilters(req.query);
+    const result = await officeAudit.listOfficeAudit(db.pool, req.office.id, { page: req.query.page, filters });
+    const pageUrl = (page) => {
+      const params = new URLSearchParams();
+      if (filters.section) params.set('section', filters.section);
+      if (filters.actor) params.set('actor', String(filters.actor));
+      if (filters.from) params.set('from', filters.from);
+      if (filters.to) params.set('to', filters.to);
+      if (page > 1) params.set('page', String(page));
+      const text = params.toString();
+      return `/office/audit${text ? `?${text}` : ''}`;
+    };
     return res.render('office/audit', {
       title: 'سجل التدقيق',
       ...result,
+      filters,
+      filtered: Boolean(filters.section || filters.actor || filters.from || filters.to),
+      sections: officeAudit.SECTIONS,
+      members: await team.listMembers(db.pool, req.office.id),
       riyadhTime: (at) => riyadhNow(new Date(at)).slice(0, 16),
       prevUrl: result.page > 1 ? pageUrl(result.page - 1) : null,
       nextUrl: result.page < result.pages ? pageUrl(result.page + 1) : null,

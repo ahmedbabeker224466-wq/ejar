@@ -58,6 +58,8 @@ const DONE = {
   joined: 'تم الربط بنجاح. أهلاً بك!',
   decision: 'تم حفظ قرارك وسيراه المكتب.',
   confirmed: 'تم تأكيد استلام الدفعة.',
+  receipt: 'تم إرفاق صورة الإيصال. سيراجعها المكتب أو المالك.',
+  receipt_bad: 'تعذّر إرفاق الصورة. أرسل صورة JPG أو PNG حتى 5 ميجابايت.',
   rejected: 'تم رفض البلاغ وعادت الدفعة مستحقة.',
   reported: 'تم إبلاغ المكتب بأنك دفعت. ستظهر الدفعة "مدفوعة" بعد تأكيد المكتب أو المالك.',
   requested: 'تم إرسال طلبك للمكتب.',
@@ -295,6 +297,22 @@ for (const action of ['confirm', 'reject']) {
   }));
 }
 
+function sendReceiptImage(res, name) {
+  const file = name ? require('../services/images').imagePath(name) : null;
+  if (!file) return notFound(res);
+  res.set({ 'Content-Type': 'image/jpeg', 'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff' });
+  return res.sendFile(file, { dotfiles: 'allow', cacheControl: false, headers: { 'Cache-Control': 'private, no-store' } }, (err) => {
+    if (err && !res.headersSent) res.status(404).end();
+  });
+}
+
+router.get('/landlord/contracts/:id/payments/:paymentId/report-receipt', landlordArea, requirePerm('own.payments'), wrap(async (req, res) => {
+  const paymentId = parseId(req.params.paymentId);
+  const view = paymentId && await portal.landlordContract(db.pool, req.links, parseId(req.params.id), today());
+  if (!view || !view.payments.some((p) => Number(p.id) === paymentId)) return notFound(res);
+  return sendReceiptImage(res, await feedback.reportReceiptName(db.pool, view.link.office_id, view.contract.id, paymentId));
+}));
+
 // Record a payment received (full or partial) and undo it within 24 hours.
 const PAY_ERRORS = {
   closed: 'هذه الدفعة مسددة بالكامل أو ملغاة.',
@@ -404,6 +422,32 @@ router.post('/tenant/contracts/:id/payments/:paymentId/report', tenantArea, requ
     contractId: view.contract.id, paymentId, userId: req.user.id, ip: req.ip,
   });
   return res.redirect(`/tenant?done=${changed ? 'reported' : 'unchanged'}#contract-${view.contract.id}`);
+}));
+
+const receiptUpload = require('express-fileupload')({
+  useTempFiles: false,
+  abortOnLimit: false,
+  limits: { fileSize: require('../services/images').MAX_BYTES + 1, files: 1, fields: 2 },
+  uploadTimeout: 60 * 1000,
+  debug: false,
+});
+
+router.post('/tenant/contracts/:id/payments/:paymentId/receipt', tenantArea, requirePerm('own.payments'), receiptUpload, wrap(async (req, res) => {
+  const paymentId = parseId(req.params.paymentId);
+  const view = paymentId && await tenantView(req);
+  if (!view || !view.payments.some((p) => Number(p.id) === paymentId)) return notFound(res);
+  const file = req.files && req.files.receipt;
+  const result = await feedback.attachReportReceipt(db.pool, view.link.office_id, {
+    contractId: view.contract.id, paymentId, file: Array.isArray(file) ? null : file, userId: req.user.id, ip: req.ip,
+  });
+  return res.redirect(`/tenant?done=${result.ok ? 'receipt' : 'receipt_bad'}#contract-${view.contract.id}`);
+}));
+
+router.get('/tenant/contracts/:id/payments/:paymentId/report-receipt', tenantArea, requirePerm('own.payments'), wrap(async (req, res) => {
+  const paymentId = parseId(req.params.paymentId);
+  const view = paymentId && await tenantView(req);
+  if (!view || !view.payments.some((p) => Number(p.id) === paymentId)) return notFound(res);
+  return sendReceiptImage(res, await feedback.reportReceiptName(db.pool, view.link.office_id, view.contract.id, paymentId));
 }));
 
 // One installment as a printable receipt (paid or partly paid only).

@@ -55,6 +55,7 @@ const NOTICES = {
   auto_on: ['success', 'تم تشغيل التجديد التلقائي.'],
   auto_off: ['success', 'تم إيقاف التجديد التلقائي. سنذكّرك قبل انتهاء الاشتراك لتجدد بنفسك.'],
   card_removed: ['success', 'تم حذف البطاقة المحفوظة وإيقاف التجديد التلقائي.'],
+  canceled: ['success', 'تم إلغاء طلب الحوالة.'],
 };
 
 const siteUrl = (req) => (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
@@ -218,6 +219,18 @@ office.post('/office/billing/card/delete', billingGuard, cardLimit, wrap(async (
   if (token) await moyasar.deleteToken(token).catch(() => null);
   await createAudit(db.pool).log(req.user.id, req.office.id, 'billing.card_remove', 'office', req.office.id, null, { removed: Boolean(token) }, req.ip);
   return res.redirect('/office/billing?notice=card_removed#auto-renew');
+}));
+
+// An unpaid bank-transfer order whose reference was never sent can be
+// cancelled by the owner (the promo reservation is released with it).
+office.post('/office/billing/orders/:id/cancel', billingGuard, cardLimit, wrap(async (req, res) => {
+  const order = await orders.getForOffice(db.pool, req.office.id, req.params.id);
+  if (!order) return notFound(res);
+  const open = (await orders.pendingTransfersFor(db.pool, req.office.id)).find((t) => t.id === order.id);
+  if (!open || open.transferId) return res.redirect('/office/billing');
+  await orders.failOrder(db.pool, { orderId: order.id, reason: 'canceled_by_office' });
+  await createAudit(db.pool).log(req.user.id, req.office.id, 'billing.order_cancel', 'order', order.id, null, { method: 'bank_transfer' }, req.ip);
+  return res.redirect('/office/billing?notice=canceled');
 }));
 
 // ------------------------------------------------------------ pay by card (Moyasar hosted form)

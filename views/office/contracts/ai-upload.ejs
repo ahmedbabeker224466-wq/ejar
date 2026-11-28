@@ -1,4 +1,4 @@
-<p class="back-link"><a href="/office/contracts/new"><%= dir === 'rtl' ? '→' : '←' %> <%= __("الإدخال اليدوي") %></a></p>
+<% if (enabled) { %><p class="back-link"><a href="/office/contracts/new"><%= dir === 'rtl' ? '→' : '←' %> <%= __("الإدخال اليدوي") %></a></p><% } %>
 <section class="card form-card">
   <h1><%= __("قراءة العقد من ملف") %></h1>
   <p class="flash flash--info"><%= __("لا نحتفظ بالملف ولا بأسماء الأطراف، نقرأ التواريخ والمبالغ فقط") %></p>

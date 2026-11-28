@@ -1,0 +1,57 @@
+<p class="back-link"><a href="/office/units"><%= dir === 'rtl' ? '→' : '←' %> <%= __("الوحدات") %></a></p>
+<div class="page-head"><h1><%= __("استيراد الملاك والوحدات") %></h1></div>
+<% if (error) { %><div class="flash flash--danger" role="alert"><%= __(error) %></div><% } %>
+
+<% if (done) { %>
+  <section class="card welcome-card">
+    <h2><%= __("تم الاستيراد") %></h2>
+    <p><%= __("أُضيف") %> <strong><%= __(done.unitsCreated) %></strong> <%= __("وحدة و") %><strong><%= __(done.landlordsCreated) %></strong> <%= __("مالكاً جديداً.") %><% if (done.skipped) { %> <%= __("وتُرك") %> <%= __(done.skipped) %> <%= __("صفاً لأن الوحدة موجودة مسبقاً أو المالك موقوف.") %><% } %></p>
+    <div class="row-actions"><a href="/office/units" class="btn btn--primary"><%= __("عرض الوحدات") %></a><a href="/office/landlords" class="btn btn--secondary"><%= __("عرض الملاك") %></a></div>
+  </section>
+<% } else if (preview) { %>
+  <section class="card detail-card">
+    <h2><%= __("مراجعة قبل الحفظ") %></h2>
+    <p><span class="badge badge--link-joined"><%= __(preview.good) %> <%= __("صف سليم") %></span> <% if (preview.bad) { %><span class="badge badge--bill-danger"><%= __(preview.bad) %> <%= __("صف فيه أخطاء ولن يُستورد") %></span><% } %></p>
+    <div class="dtable-wrap">
+      <table class="dtable">
+        <thead><tr><th scope="col"><%= __("السطر") %></th><th scope="col"><%= __("المالك") %></th><th scope="col"><%= __("الوحدة") %></th><th scope="col"><%= __("المدينة") %></th><th scope="col" class="num"><%= __("الإيجار") %></th><th scope="col"><%= __("الحالة") %></th></tr></thead>
+        <tbody>
+          <% preview.rows.forEach(function (r) { %>
+            <tr<%- r.errors.length ? ' class="is-inactive"' : '' %>>
+              <td data-label="<%= __("السطر") %>"><%= __(r.n) %></td>
+              <td class="dtable__main" data-label="<%= __("المالك") %>"><%= __(r.raw.landlord || '—') %></td>
+              <td data-label="<%= __("الوحدة") %>"><%= __(r.raw.unit || '—') %></td>
+              <td data-label="<%= __("المدينة") %>"><%= __(r.raw.city || '—') %></td>
+              <td data-label="<%= __("الإيجار") %>" class="num"><%= __(r.raw.rent || '—') %></td>
+              <td data-label="<%= __("الحالة") %>"><% if (r.errors.length) { %><span class="field-error"><%= __(r.errors.join(' ')) %></span><% } else { %><span class="badge badge--link-joined"><%= __("جاهز") %></span><% } %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="row-actions">
+      <% if (preview.good) { %>
+        <form method="post" action="/office/import"><input type="hidden" name="token" value="<%= __(preview.token) %>"><button type="submit" class="btn btn--success btn--large"><%= __("استيراد") %> <%= __(preview.good) %> <%= __("صف") %></button></form>
+      <% } %>
+      <a href="/office/import" class="btn btn--secondary"><%= __("ملف آخر") %></a>
+    </div>
+  </section>
+<% } else { %>
+  <section class="card form-card form-card--wide">
+    <p class="lead"><%= __("انقل ملاكك ووحداتك دفعة واحدة من ملف Excel بدلاً من إدخالها واحدة واحدة.") %></p>
+    <ol class="setup-steps">
+      <li><%= __("حمّل النموذج وافتحه في Excel.") %> <a class="btn btn--secondary btn--small" href="/office/import/template.csv"><%= __("تحميل النموذج") %></a></li>
+      <li><%= __("ضع في كل سطر وحدة واحدة مع اسم مالكها المختصر. العمودان المطلوبان: «المالك» و«الوحدة»، والباقي اختياري.") %></li>
+      <li><%= __("احفظ الملف (xlsx أو CSV) وارفعه هنا. سترى كل الصفوف للمراجعة قبل الحفظ.") %></li>
+    </ol>
+    <p class="muted"><%= __("الأعمدة المقروءة:") %> <%= __(headers.join('، ')) %>. <%= __("الأنواع:") %> <%= __(types.join('، ')) %>. <%= __("حتى") %> <%= __(maxRows) %> <%= __("صف في الملف.") %></p>
+    <p class="muted"><%= __("نقرأ هذه الأعمدة فقط ونتجاهل أي عمود آخر، فلا نحفظ أرقام هوية أو حسابات. لا نحتفظ بالملف نفسه.") %></p>
+    <form method="post" action="/office/import/preview" enctype="multipart/form-data">
+      <div class="field">
+        <label for="file"><%= __("الملف") %></label>
+        <input id="file" name="file" class="input input--file" type="file" required accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      </div>
+      <button type="submit" class="btn btn--primary btn--large"><%= __("رفع ومراجعة") %></button>
+    </form>
+  </section>
+<% } %>

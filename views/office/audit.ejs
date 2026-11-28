@@ -5,25 +5,45 @@
 
 <p class="muted"><%= __("سجل للقراءة فقط بما تم في مكتبك: من قام بالإجراء، وماذا فعل، ومتى (بتوقيت الرياض). لا يمكن تعديله أو حذفه.") %></p>
 
+<form class="fbar" method="get" action="/office/audit" data-auto>
+  <label for="section" class="visually-hidden"><%= __("القسم") %></label>
+  <select id="section" name="section" class="select">
+    <option value=""><%= __("كل الأقسام") %></option>
+    <% Object.entries(sections).forEach(function ([key, sec]) { %><option value="<%= __(key) %>" <%= __(filters.section === key ? 'selected' : '') %>><%= __(sec.label) %></option><% }) %>
+  </select>
+  <label for="actor" class="visually-hidden"><%= __("العضو") %></label>
+  <select id="actor" name="actor" class="select">
+    <option value=""><%= __("كل الأعضاء") %></option>
+    <% members.forEach(function (m) { %><option value="<%= __(m.user_id) %>" <%= __(filters.actor === m.user_id ? 'selected' : '') %>><%= __(m.display) %></option><% }) %>
+  </select>
+  <label class="fbar__date"><span><%= __("من") %></span><input name="from" class="input" type="date" value="<%= __(filters.from) %>"></label>
+  <label class="fbar__date"><span><%= __("إلى") %></span><input name="to" class="input" type="date" value="<%= __(filters.to) %>"></label>
+  <button type="submit" class="btn btn--secondary fbar__go"><%= __("عرض") %></button>
+  <% if (filtered) { %><a href="/office/audit" class="btn btn--ghost fbar__clear"><%= __("مسح") %></a><% } %>
+</form>
+
 <% if (total === 0) { %>
   <section class="card empty-card">
-    <h2><%= __("لا توجد إجراءات مسجلة بعد") %></h2>
+    <h2><%= __(filtered ? __('لا توجد إجراءات تطابق التصفية') : __('لا توجد إجراءات مسجلة بعد')) %></h2>
     <p class="lead"><%= __("ستظهر هنا الإجراءات المهمة مثل إضافة عقد أو تسجيل دفعة أو إيقاف عضو.") %></p>
   </section>
 <% } else { %>
   <p class="muted"><%= countOf(total, 'إجراء', lang) %></p>
-  <ul class="item-list">
-    <% rows.forEach(function (row) { %>
-      <li class="card item">
-        <p class="item__title"><%= __(row.actionLabel) %></p>
-        <p class="item__meta">
-          <span><%= __("بواسطة:") %> <%= __(row.actor.name) %><% if (row.actor.role) { %> (<%= __(row.actor.role) %>)<% } %></span>
-          <span><%= __("على:") %> <% if (row.targetHref) { %><a href="<%= __(row.targetHref) %>"><%= __(row.target) %> <%= __("رقم") %> <%= __(row.targetId) %></a><% } else { %><%= __(row.target) %><% if (row.targetId) { %> <%= __("رقم") %> <%= __(row.targetId) %><% } %><% } %></span>
-          <span dir="ltr"><%= __(riyadhTime(row.createdAt)) %></span>
-        </p>
-      </li>
-    <% }) %>
-  </ul>
+  <div class="dtable-wrap">
+    <table class="dtable">
+      <thead><tr><th scope="col"><%= __("الإجراء") %></th><th scope="col"><%= __("بواسطة") %></th><th scope="col"><%= __("على") %></th><th scope="col"><%= __("الوقت") %></th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (row) { %>
+          <tr data-audit-row>
+            <td class="dtable__main" data-label="<%= __("الإجراء") %>"><strong><%= __(row.actionLabel) %></strong></td>
+            <td data-label="<%= __("بواسطة") %>"><%= __(row.actor.name) %><% if (row.actor.role) { %> <span class="dtable__sub"><%= __(row.actor.role) %></span><% } %></td>
+            <td data-label="<%= __("على") %>"><% if (row.targetHref) { %><a class="btn btn--ghost btn--small" href="<%= __(row.targetHref) %>"><%= __(row.target) %> <%= __(row.targetId) %></a><% } else { %><%= __(row.target) %><% if (row.targetId) { %> <%= __(row.targetId) %><% } %><% } %></td>
+            <td data-label="<%= __("الوقت") %>" class="nowrap"><span dir="ltr"><%= __(riyadhTime(row.createdAt)) %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
 
   <% if (pages > 1) { %>
     <nav class="pager" aria-label="<%= __("الصفحات") %>">

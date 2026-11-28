@@ -73,14 +73,14 @@
   <ul class="plan-grid bill-grid">
     <% cards.forEach(function (c) { %>
       <li class="bill-card<%= __(c.current ? ' is-current' : '') %><%= __(c.code === 'pro' ? ' is-featured' : '') %>">
-        <% if (c.current) { %><span class="bill-card__tag bill-card__tag--current"><%= __("باقتك الحالية") %></span><% } else if (c.code === 'pro') { %><span class="bill-card__tag"><%= __("الأكثر اختياراً") %></span><% } %>
+        <% if (c.current) { %><span class="bill-card__tag bill-card__tag--current"><%= __(access.onTrial ? __('باقة التجربة') : __('باقتك الحالية')) %></span><% } else if (c.code === 'pro') { %><span class="bill-card__tag"><%= __("الأكثر اختياراً") %></span><% } %>
         <h3><%= __(c.name) %></h3>
         <p class="bill-card__price when-m"><strong><%= __(fmt(c.monthly).replace(/\.00$/, '')) %></strong> <span><%= __("ريال شهرياً") %></span></p>
         <% if (c.yearly > 0) { %><p class="bill-card__price when-y"><strong><%= __(fmt(c.yearly).replace(/\.00$/, '')) %></strong> <span><%= __("ريال سنوياً") %></span></p><% } %>
         <%- include('../partials/plan-lines', { s: c.spec }) %>
         <div class="bill-card__cta">
-          <a class="btn btn--success btn--block when-m" href="/office/billing/checkout?plan=<%= __(c.id) %>&amp;interval=monthly"><%= __(c.current ? __('تجديد شهري') : __('اشتراك شهري')) %></a>
-          <% if (c.yearly > 0) { %><a class="btn btn--success btn--block when-y" href="/office/billing/checkout?plan=<%= __(c.id) %>&amp;interval=yearly"><%= __(c.current ? __('تجديد سنوي') : __('اشتراك سنوي')) %></a><% } %>
+          <a class="btn btn--success btn--block when-m" href="/office/billing/checkout?plan=<%= __(c.id) %>&amp;interval=monthly"><%= __(c.current && !access.onTrial ? __('تجديد شهري') : __('اشتراك شهري')) %></a>
+          <% if (c.yearly > 0) { %><a class="btn btn--success btn--block when-y" href="/office/billing/checkout?plan=<%= __(c.id) %>&amp;interval=yearly"><%= __(c.current && !access.onTrial ? __('تجديد سنوي') : __('اشتراك سنوي')) %></a><% } %>
         </div>
       </li>
     <% }) %>
@@ -114,7 +114,8 @@
         <li class="item">
           <div class="item__title"><strong><%= __("طلب رقم") %> <%= __(t.id) %></strong> · <%= __(fmt(t.total)) %> <%= __("ريال") %>
             <span class="badge badge--bill-info"><%= __(t.transferStatus === 'pending' ? __('بانتظار المراجعة') : __('بانتظار إرسال المرجع')) %></span></div>
-          <% if (!t.transferId) { %><a class="btn btn--primary btn--small" href="/office/billing/orders/<%= __(t.id) %>/transfer"><%= __("إرسال مرجع الحوالة") %></a><% } %>
+          <% if (!t.transferId) { %><div class="row-actions"><a class="btn btn--primary btn--small" href="/office/billing/orders/<%= __(t.id) %>/transfer"><%= __("إرسال مرجع الحوالة") %></a>
+            <form method="post" action="/office/billing/orders/<%= __(t.id) %>/cancel"><button type="submit" class="btn btn--danger btn--small"><%= __("إلغاء الطلب") %></button></form></div><% } %>
         </li>
       <% }) %>
     </ul>

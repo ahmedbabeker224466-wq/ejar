@@ -119,6 +119,15 @@
                 </form>
               <% } else if (p.status === 'tenant_reported') { %>
                 <p class="muted"><%= __("بانتظار تأكيد المكتب أو المالك.") %></p>
+                <% if (p.has_receipt || p.report_receipt) { %>
+                  <a class="btn btn--ghost btn--small" href="/tenant/contracts/<%= __(c.id) %>/payments/<%= __(p.id) %>/report-receipt" target="_blank" rel="noopener"><%= __("صورة الإيصال المرفقة") %></a>
+                <% } else { %>
+                  <form method="post" action="/tenant/contracts/<%= __(c.id) %>/payments/<%= __(p.id) %>/receipt" enctype="multipart/form-data" class="receipt-form">
+                    <label class="receipt-form__label" for="rc-<%= __(p.id) %>"><%= __("أرفق صورة الإيصال لتسريع التأكيد (اختياري)") %></label>
+                    <input id="rc-<%= __(p.id) %>" name="receipt" type="file" accept="image/jpeg,image/png,image/webp" class="input input--file" required>
+                    <button type="submit" class="btn btn--secondary btn--small"><%= __("إرفاق") %></button>
+                  </form>
+                <% } %>
               <% } %>
             </li>
           <% }) %>

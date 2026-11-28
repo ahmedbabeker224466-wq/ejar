@@ -2,6 +2,19 @@
 <% if (message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>
 <% if (errors.contact) { %><div class="flash flash--danger" role="alert"><%= __(errors.contact) %></div><% } %>
 
+<section class="card form-card" id="profile">
+  <h1><%= __("اسمك في المنصة") %></h1>
+  <p class="muted"><%= __("يظهر هذا الاسم لزملائك في الفريق وفي أعلى اللوحة بدلاً من رقم الجوال.") %></p>
+  <form method="post" action="/settings/profile<%= locals.areaAs ? '?as=' + areaAs : '' %>" class="row-form" novalidate>
+    <div class="field">
+      <label for="name"><%= __("الاسم") %></label>
+      <input id="name" name="name" class="input" type="text" maxlength="60" value="<%= __(displayName) %>" <%= __(errors.name ? 'aria-invalid=true' : '') %>>
+      <% if (errors.name) { %><p class="field-error"><%= __(errors.name) %></p><% } %>
+    </div>
+    <button type="submit" class="btn btn--primary"><%= __("حفظ الاسم") %></button>
+  </form>
+</section>
+
 <section class="card form-card">
   <h1><%= __("إعدادات الإشعارات") %></h1>
   <p class="muted"><%= __("تصلك التذكيرات دائماً هنا في الموقع. اختر القنوات الأخرى التي تريدها.") %></p>

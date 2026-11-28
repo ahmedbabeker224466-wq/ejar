@@ -31,6 +31,8 @@
     function render(data) {
       var p = data.preview;
       panel.hidden = !p;
+      var hint = document.querySelector('[data-preview-hint]');
+      if (hint) hint.hidden = Boolean(p);
       if (p) {
         setText('termMonths', p.termMonths + ' شهراً');
         setText('startHijri', p.startHijri);

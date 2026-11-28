@@ -38,6 +38,7 @@ const ACTION_LABELS = {
   'office.public_slug': 'تغيير رابط المكتب',
   'office.public_page': 'إعدادات صفحة المكتب العامة',
   'landlord.create': 'إضافة مالك',
+  'import.run': 'استيراد ملاك ووحدات من ملف',
   'landlord.update': 'تعديل مالك',
   'landlord.activate': 'إعادة تفعيل مالك',
   'landlord.deactivate': 'إيقاف مالك',
@@ -65,10 +66,12 @@ const ACTION_LABELS = {
   'payment.undo': 'التراجع عن دفعة',
   'payment.status': 'تغيير حالة دفعة',
   'payment.reported': 'المستأجر أبلغ بالدفع',
+  'payment.receipt': 'إرفاق صورة إيصال من المستأجر',
   'payment.confirmed': 'تأكيد دفعة',
   'payment.rejected': 'رفض بلاغ دفعة',
   'maintenance.create': 'طلب صيانة جديد',
   'maintenance.status': 'تغيير حالة طلب صيانة',
+  'maintenance.cost': 'تكلفة صيانة',
   'maintenance.assign': 'تعيين مسؤول صيانة',
   'maintenance.message': 'رد على طلب صيانة',
   'listing.create': 'إنشاء إعلان',
@@ -152,11 +155,46 @@ function actorView(row) {
   };
 }
 
+// Filter groups: a label and the action prefixes they cover.
+const SECTIONS = {
+  contracts: { label: 'العقود', prefixes: ['contract', 'invite'] },
+  payments: { label: 'الدفعات', prefixes: ['payment'] },
+  units: { label: 'الوحدات والمباني', prefixes: ['unit', 'building', 'import'] },
+  landlords: { label: 'الملاك', prefixes: ['landlord'] },
+  maintenance: { label: 'الصيانة', prefixes: ['maintenance', 'vendor'] },
+  listings: { label: 'الإعلانات والعملاء', prefixes: ['listing', 'lead'] },
+  accounting: { label: 'المحاسبة', prefixes: ['ledger', 'accounting'] },
+  team: { label: 'الفريق والمهام', prefixes: ['team', 'task'] },
+  settings: { label: 'الإعدادات والاشتراك', prefixes: ['office', 'billing', 'subscription', 'channel', 'reminders', 'domain'] },
+};
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Filters from the query string: { section, actor, from, to } (unknown values ignored). */
+function parseFilters(query = {}) {
+  const section = Object.hasOwn(SECTIONS, query.section) ? query.section : '';
+  const actor = /^[1-9]\d{0,17}$/.test(String(query.actor || '')) ? Number(query.actor) : null;
+  const from = DAY.test(String(query.from || '')) ? String(query.from) : '';
+  const to = DAY.test(String(query.to || '')) ? String(query.to) : '';
+  return { section, actor, from, to };
+}
+
 /** One page of this office's audit rows, newest first: { rows, total, page, pages }. */
-async function listOfficeAudit(pool, officeId, { page = 1 } = {}) {
+async function listOfficeAudit(pool, officeId, { page = 1, filters = {} } = {}) {
   const scoped = scopeToOffice(pool, officeId);
-  const where = "a.office_id = :office_id AND a.action NOT LIKE 'admin.%'";
-  const [{ n }] = await scoped.query(`SELECT COUNT(*) AS n FROM audit_logs a WHERE ${where}`);
+  const parts = ["a.office_id = :office_id", "a.action NOT LIKE 'admin.%'"];
+  const params = [];
+  if (filters.section && SECTIONS[filters.section]) {
+    const prefixes = SECTIONS[filters.section].prefixes;
+    parts.push(`(${prefixes.map(() => 'a.action LIKE ?').join(' OR ')})`);
+    params.push(...prefixes.map((p) => `${p}.%`));
+  }
+  if (filters.actor) { parts.push('a.actor_id = ?'); params.push(filters.actor); }
+  // created_at is UTC; a Riyadh day starts at 21:00 UTC the day before.
+  if (filters.from) { parts.push('a.created_at >= DATE_SUB(?, INTERVAL 3 HOUR)'); params.push(`${filters.from} 00:00:00`); }
+  if (filters.to) { parts.push('a.created_at < DATE_SUB(DATE_ADD(?, INTERVAL 1 DAY), INTERVAL 3 HOUR)'); params.push(`${filters.to} 00:00:00`); }
+  const where = parts.join(' AND ');
+  const [{ n }] = await scoped.query(`SELECT COUNT(*) AS n FROM audit_logs a WHERE ${where}`, params);
   const total = Number(n);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const current = Math.min(Math.max(1, Number.parseInt(page, 10) || 1), pages);
@@ -169,6 +207,7 @@ async function listOfficeAudit(pool, officeId, { page = 1 } = {}) {
       WHERE ${where}
       ORDER BY a.id DESC
       LIMIT ${PAGE_SIZE} OFFSET ${(current - 1) * PAGE_SIZE}`,
+    params,
   );
   return {
     rows: rows.map((r) => {
@@ -191,4 +230,4 @@ async function listOfficeAudit(pool, officeId, { page = 1 } = {}) {
   };
 }
 
-module.exports = { listOfficeAudit, actionLabel, PAGE_SIZE, ACTION_LABELS, ENTITY_LABELS };
+module.exports = { listOfficeAudit, parseFilters, SECTIONS, actionLabel, PAGE_SIZE, ACTION_LABELS, ENTITY_LABELS };

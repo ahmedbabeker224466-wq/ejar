@@ -9,6 +9,13 @@
   <%- include('../partials/task-form', { action: '/office/tasks', values: values, errors: errors, members: members, linkTypes: linkTypes, limits: limits, submit: __('حفظ المهمة') }) %>
 </details>
 
+<% if (!columns.todo.length && !columns.doing.length && !columns.done.length && assignee !== 'me') { %>
+  <section class="card welcome-card">
+    <h2><%= __("نظّم عمل مكتبك بالمهام") %></h2>
+    <p class="muted"><%= __("أضف مهمة مثل «معاينة شقة 4» أو «تجديد عقد المحل»، وأسندها لزميل مع موعد. يصله تذكير قبل الموعد بيوم.") %></p>
+    <a href="#new-task" class="btn btn--primary btn--large"><%= __("أضف أول مهمة") %></a>
+  </section>
+<% } %>
 <div class="kanban">
   <% ['todo', 'doing', 'done'].forEach(function (col) { %>
     <section class="kanban__col card" aria-labelledby="col-<%= __(col) %>">

@@ -130,7 +130,7 @@ test('happy path: the same contract form, prefilled, marked, engine deadlines; s
   assert.equal(res.status, 200);
   assert.equal(mock.state.calls.length, 1);
   assert.match(res.text, /تمت القراءة بالذكاء الاصطناعي، راجع كل رقم قبل الحفظ/);
-  assert.match(res.text, /<form method="post" action="\/office\/contracts" novalidate id="contract-form">/, 'the normal form');
+  assert.match(res.text, /<form method="post" action="\/office\/contracts" novalidate id="contract-form" class="cform">/, 'the normal form');
   assert.match(res.text, /<input type="hidden" name="source" value="ai">/);
   assert.equal(valueOf(res.text, 'start_date'), TODAY);
   assert.equal(valueOf(res.text, 'end_date'), months(TODAY, 12));
