@@ -33,9 +33,9 @@ let http;
 test('the official values are exactly the approved table', () => {
   const { trial, basic, pro, enterprise } = pricing.OFFICIAL;
   const pick = (p) => [p.price_monthly, p.price_yearly, p.max_units, p.max_members, p.max_ai_reads_monthly, p.max_listings];
-  assert.deepEqual(pick(basic), [149, 1490, 30, 2, 20, 10]);
-  assert.deepEqual(pick(pro), [349, 3490, 150, 6, 100, 50]);
-  assert.deepEqual(pick(enterprise), [799, 7990, 600, 20, 400, 200]);
+  assert.deepEqual(pick(basic), [99.9, 999, 30, 2, 20, 10]);
+  assert.deepEqual(pick(pro), [149.9, 1499, 150, 6, 100, 50]);
+  assert.deepEqual(pick(enterprise), [249.9, 2499, 600, 20, 400, 200]);
   assert.deepEqual(pick(trial), [0, 0, 30, 2, 20, 10], 'trial limits equal Basic, price 0 (owner, Nov 2026)');
   assert.deepEqual([trial.features.whatsapp, trial.custom_domain, trial.audit_level], [false, 'none', 'basic'], 'no Pro extras in the trial');
   for (const p of [basic, pro, enterprise]) assert.equal(p.price_yearly, p.price_monthly * 10, 'a year costs 10 months');
@@ -65,8 +65,8 @@ const placeholderRow = (code, extra = {}) => ({
 
 test('migration (pure): placeholders become the official values; admin edits and unknown plans are kept', () => {
   const basic = pricing.planUpdates('basic', placeholderRow('basic'), { firstTime: true });
-  assert.equal(basic.price_monthly, 149);
-  assert.equal(basic.price_yearly, 1490);
+  assert.equal(basic.price_monthly, 99.9);
+  assert.equal(basic.price_yearly, 999);
   assert.equal(basic.max_units, 30);
   assert.equal(basic.max_members, 2);
   assert.equal(basic.max_ai_reads_monthly, 20);
@@ -78,10 +78,10 @@ test('migration (pure): placeholders become the official values; admin edits and
   const edited = pricing.planUpdates('basic', placeholderRow('basic', { price_monthly: '175.00', max_units: 45 }), { firstTime: true });
   assert.ok(!('price_monthly' in edited), 'an admin price is never overwritten');
   assert.ok(!('max_units' in edited), 'an admin limit is never overwritten');
-  assert.equal(edited.price_yearly, 1490, 'the untouched placeholder still moves');
+  assert.equal(edited.price_yearly, 999, 'the untouched placeholder still moves');
 
   const enterprise = pricing.planUpdates('enterprise', placeholderRow('enterprise'), { firstTime: true });
-  assert.deepEqual([enterprise.price_monthly, enterprise.max_units, enterprise.max_members, enterprise.max_listings], [799, 600, 20, 200]);
+  assert.deepEqual([enterprise.price_monthly, enterprise.max_units, enterprise.max_members, enterprise.max_listings], [249.9, 600, 20, 200]);
 
   // A trial created by hand with no limits keeps them; only the one-time columns change.
   const handTrial = pricing.planUpdates('trial', { code: 'trial', price_monthly: '0.00', price_yearly: '0.00', max_units: null, max_members: null, features: null, custom_domain: 'none', audit_level: 'basic', support_level: 'email', is_active: 1, is_public: 1 }, { firstTime: true });
@@ -199,10 +199,10 @@ test('migration on MySQL: placeholders move, admin edits stay, idempotent, offic
     const [rows] = await conn.query("SELECT * FROM plans WHERE code IN ('trial','basic','pro','enterprise')");
     const by = Object.fromEntries(rows.map((r) => [r.code, r]));
     assert.equal(Number(by.basic.price_monthly), 175, 'admin price kept');
-    assert.equal(Number(by.basic.price_yearly), 1490);
+    assert.equal(Number(by.basic.price_yearly), 999);
     assert.equal(Number(by.basic.max_units), 30);
     assert.equal(Number(by.pro.max_units), 999, 'admin limit kept');
-    assert.equal(Number(by.pro.price_monthly), 349);
+    assert.equal(Number(by.pro.price_monthly), 149.9);
     assert.equal(by.pro.custom_domain, 'included');
     assert.equal(by.pro.support_level, 'email_whatsapp');
     assert.equal(Number(by.pro.is_public), 1, 'paid plans published once');
@@ -260,12 +260,12 @@ test('public pricing page: the three plans, monthly/yearly toggle, VAT and trial
   };
   const basic = card('basic');
   assert.match(basic, /الأساسية/);
-  assert.match(basic, /<strong>149<\/strong> <span>ريال شهرياً<\/span>/);
-  assert.match(basic, /<strong>1,490<\/strong> <span>ريال سنوياً<\/span>/);
+  assert.match(basic, /<strong>99.90<\/strong> <span>ريال شهرياً<\/span>/);
+  assert.match(basic, /<strong>999<\/strong> <span>ريال سنوياً<\/span>/);
   assert.match(basic, /تدفع 10 أشهر/);
   assert.doesNotMatch(basic, /واتساب/, 'no WhatsApp on basic');
-  assert.match(card('pro'), /الأكثر طلباً[\s\S]*349[\s\S]*3,490[\s\S]*واتساب[\s\S]*ربط صفحة مكتبك بدومينك الخاص/);
-  assert.match(card('enterprise'), /799[\s\S]*7,990[\s\S]*الوحدات: حتى 600/);
+  assert.match(card('pro'), /الأكثر طلباً[\s\S]*149.90[\s\S]*1,499[\s\S]*واتساب[\s\S]*ربط صفحة مكتبك بدومينك الخاص/);
+  assert.match(card('enterprise'), /249.90[\s\S]*2,499[\s\S]*الوحدات: حتى 600/);
   assert.doesNotMatch(text, /تقييم|★|خصم \d+%/, 'no fake reviews or discounts');
 });
 
@@ -277,7 +277,7 @@ test('the English pricing and home pages: same plans from the database, LTR, bot
   assert.match(text, /<link rel="canonical" href="[^"]*\/en\/pricing">/);
   assert.match(text, /hreflang="ar" href="[^"]*\/pricing"/);
   assert.match(text, /href="\/pricing"[^>]*hreflang="ar"/, 'the switch leads to the Arabic page');
-  assert.match(text, /Basic[\s\S]*<strong>149<\/strong> <span>SAR \/ month<\/span>/);
+  assert.match(text, /Basic[\s\S]*<strong>99.90<\/strong> <span>SAR \/ month<\/span>/);
   assert.match(text, /Pay for 10 months, subscribe for 12/);
   assert.match(text, /Prices exclude 15% VAT/);
   assert.doesNotMatch(text, /[؀-ۿ]{3,}(?![^<]*<\/a>)/.test('') ? /x^/ : /x^/);

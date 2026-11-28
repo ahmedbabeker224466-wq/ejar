@@ -47,18 +47,18 @@ const OFFICIAL = Object.freeze({
     custom_domain: 'none', audit_level: 'basic', support_level: 'email', sort_order: 1,
   },
   basic: {
-    name_ar: 'الأساسية', price_monthly: 149, price_yearly: 1490,
+    name_ar: 'الأساسية', price_monthly: 99.9, price_yearly: 999,
     max_contracts: null, max_units: 30, max_members: 2, max_ai_reads_monthly: 20, max_photos: 200, max_listings: 10,
     features: { whatsapp: false, telegram: true, reports_csv: true, ai_reading: true, listings: true },
     custom_domain: 'none', audit_level: 'basic', support_level: 'email', sort_order: 2,
   },
   pro: {
-    name_ar: 'الاحترافية', price_monthly: 349, price_yearly: 3490,
+    name_ar: 'الاحترافية', price_monthly: 149.9, price_yearly: 1499,
     max_contracts: null, max_units: 150, max_members: 6, max_ai_reads_monthly: 100, max_photos: 1000, max_listings: 50,
     features: ALL_ON, custom_domain: 'included', audit_level: 'full', support_level: 'email_whatsapp', sort_order: 3,
   },
   enterprise: {
-    name_ar: 'المؤسسات', price_monthly: 799, price_yearly: 7990,
+    name_ar: 'المؤسسات', price_monthly: 249.9, price_yearly: 2499,
     max_contracts: null, max_units: 600, max_members: 20, max_ai_reads_monthly: 400, max_photos: null, max_listings: 200,
     features: ALL_ON, custom_domain: 'included', audit_level: 'full', support_level: 'priority', sort_order: 4,
   },
@@ -69,6 +69,10 @@ const CUSTOM_PLAN_FROM_UNITS = 600;
 
 const DOMAIN_V2_KEY = 'plans.custom_domain_v2';
 const TRIAL_BASIC_KEY = 'plans.trial_basic_v1';
+// Owner's decision (Nov 28 2026): lower prices. Moves a plan only while it still
+// holds the earlier approved price (an admin edit stays), once.
+const PRICES_V2_KEY = 'plans.prices_v2';
+const PRICES_V1 = Object.freeze({ basic: [149, 1490], pro: [349, 3490], enterprise: [799, 7990] });
 const CUSTOM_DOMAIN_ADDON = Object.freeze({ name_ar: 'نطاق مخصص', price_monthly: '49.00', currency: 'SAR', plans: ['pro'] });
 
 // The limits every active plan must carry (launch check "الباقات والأسعار").
@@ -179,6 +183,18 @@ async function applyOfficialPricing(pool) {
     if (changed.affectedRows) updated.push('trial_basic');
     await pool.query('INSERT IGNORE INTO settings (setting_key, setting_value) VALUES (?, ?)', [TRIAL_BASIC_KEY, new Date().toISOString()]);
   }
+  const [[pricesMark]] = await pool.query('SELECT setting_key FROM settings WHERE setting_key = ?', [PRICES_V2_KEY]);
+  if (!pricesMark) {
+    for (const [code, [m, y]] of Object.entries(PRICES_V1)) {
+      const o = OFFICIAL[code];
+      const [changed] = await pool.query(
+        'UPDATE plans SET price_monthly = ?, price_yearly = ? WHERE code = ? AND price_monthly = ? AND price_yearly = ?',
+        [toSql('price_monthly', o.price_monthly), toSql('price_yearly', o.price_yearly), code, toSql('price_monthly', m), toSql('price_yearly', y)],
+      );
+      if (changed.affectedRows) updated.push(`prices_v2:${code}`);
+    }
+    await pool.query('INSERT IGNORE INTO settings (setting_key, setting_value) VALUES (?, ?)', [PRICES_V2_KEY, new Date().toISOString()]);
+  }
   return { updated, addon: addon.affectedRows === 1 };
 }
 
@@ -277,6 +293,7 @@ function paidMonths(monthlyHalalas, yearlyHalalas) {
 module.exports = {
   DOMAIN_V2_KEY,
   TRIAL_BASIC_KEY,
+  PRICES_V2_KEY,
   cardLines,
   planSpec,
   planFeatures,

@@ -6,8 +6,8 @@ values; an admin can change them in `/admin/plans`.
 
 | | Trial | Basic «الأساسية» | Pro «الاحترافية» | Enterprise «المؤسسات» |
 |---|---|---|---|---|
-| Monthly | 0 (14 days, no card) | 149 | 349 | 799 |
-| Yearly (10 months) | - | 1,490 | 3,490 | 7,990 |
+| Monthly | 0 (14 days, no card) | 99.90 | 149.90 | 249.90 |
+| Yearly (10 months) | - | 999 | 1,499 | 2,499 |
 | Units | 150 (= Pro) | 30 | 150 | 600 |
 | Team members (owner included) | 6 (= Pro) | 2 | 6 | 20 |
 | AI contract reads / month | 100 (= Pro) | 20 | 100 | 400 |
