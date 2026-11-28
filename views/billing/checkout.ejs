@@ -1,45 +1,102 @@
-<p class="back-link"><a href="/office/billing"><%= dir === 'rtl' ? '→' : '←' %> <%= __("رجوع إلى الاشتراك") %></a></p>
-<div class="page-head"><h1><%= __("مراجعة الطلب") %></h1></div>
+<%
+  const sar = (h) => String(fmt(h)).replace(/\.00$/, '');
+  const months = prices.yearly > 0 && prices.monthly > 0 && prices.yearly % prices.monthly === 0 ? prices.yearly / prices.monthly : null;
+  const saving = months && months < 12 ? prices.monthly * 12 - prices.yearly : 0;
+  const href = (iv) => '/office/billing/checkout?plan=' + plan.id + '&interval=' + iv + (promoCode ? '&promo=' + encodeURIComponent(promoCode) : '');
+  const lock = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>';
+%>
+<p class="back-link"><a href="/office/billing"><%= dir === 'rtl' ? '→' : '←' %> <%= __("رجوع إلى الباقات") %></a></p>
+<div class="co-head">
+  <h1><%= __("إتمام الاشتراك") %></h1>
+  <ol class="co-steps" aria-label="<%= __("الخطوات") %>">
+    <li class="is-done"><span>1</span><%= __("اختيار الباقة") %></li>
+    <li class="is-current"><span>2</span><%= __("مراجعة الطلب") %></li>
+    <li><span>3</span><%= __("الدفع") %></li>
+  </ol>
+</div>
 <% if (error) { %><div class="flash flash--danger" role="alert"><%= __(error) %></div><% } %>
 
-<section class="card detail-card">
-  <h2><%= __("باقة") %> <%= __(plan.name_ar) %> (<%= __(intervalLabel) %>)</h2>
-  <p><a class="btn btn--secondary btn--small" href="/office/billing/checkout?plan=<%= __(plan.id) %>&amp;interval=<%= __(otherInterval) %>&amp;promo=<%= __(encodeURIComponent(promoCode)) %>"><%= __("التحويل إلى") %> <%= __(otherLabel) %></a></p>
+<div class="co-grid">
+  <div class="co-main">
+    <section class="co-card">
+      <div class="co-plan">
+        <div>
+          <p class="co-eyebrow"><%= __("الباقة المختارة") %></p>
+          <h2><%= __("باقة") %> <%= __(plan.name_ar) %></h2>
+        </div>
+        <a class="btn btn--secondary btn--small" href="/office/billing"><%= __("تغيير الباقة") %></a>
+      </div>
 
-  <form method="get" action="/office/billing/checkout" class="inline-form" novalidate>
-    <input type="hidden" name="plan" value="<%= __(plan.id) %>">
-    <input type="hidden" name="interval" value="<%= __(interval) %>">
-    <div class="field">
-      <label for="promo"><%= __("رمز الخصم (اختياري)") %></label>
-      <input id="promo" name="promo" class="input" dir="ltr" maxlength="30" value="<%= __(promoCode) %>" autocomplete="off">
-    </div>
-    <button type="submit" class="btn btn--secondary"><%= __("تطبيق") %></button>
-  </form>
-  <% if (promoApplied) { %><p class="flash flash--success"><%= __("تم تطبيق رمز الخصم") %> <strong dir="ltr"><%= __(promoCode) %></strong>.</p><% } %>
-  <% if (promoError) { %><p class="flash flash--warning"><%= __(promoError) %></p><% } %>
+      <p class="co-label"><%= __("مدة الاشتراك") %></p>
+      <div class="co-period" role="group" aria-label="<%= __("مدة الاشتراك") %>">
+        <a class="co-period__opt<%= interval === 'monthly' ? ' is-on' : '' %>" href="<%= href('monthly') %>"<%= interval === 'monthly' ? ' aria-current=true' : '' %>>
+          <span class="co-radio" aria-hidden="true"></span>
+          <span class="co-period__text"><strong><%= __("شهري") %></strong><span><%= __(sar(prices.monthly)) %> <%= __("ريال كل شهر") %></span></span>
+        </a>
+        <% if (prices.yearly > 0) { %>
+          <a class="co-period__opt<%= interval === 'yearly' ? ' is-on' : '' %>" href="<%= href('yearly') %>"<%= interval === 'yearly' ? ' aria-current=true' : '' %>>
+            <span class="co-radio" aria-hidden="true"></span>
+            <span class="co-period__text"><strong><%= __("سنوي") %></strong><span><%= __(sar(prices.yearly)) %> <%= __("ريال كل سنة") %></span></span>
+            <% if (saving > 0) { %><span class="co-save"><%= __("وفّر") %> <%= __(sar(saving)) %> <%= __("ريال") %></span><% } %>
+          </a>
+        <% } %>
+      </div>
 
-  <dl class="details quote">
-    <dt><%= __("سعر الباقة (قبل الضريبة)") %></dt><dd><%= __(fmt(quote.subtotal)) %> <%= __("ريال") %></dd>
-    <% if (quote.discount > 0) { %><dt><%= __("الخصم") %></dt><dd>- <%= __(fmt(quote.discount)) %> <%= __("ريال") %></dd>
-    <dt><%= __("بعد الخصم") %></dt><dd><%= __(fmt(quote.net)) %> <%= __("ريال") %></dd><% } %>
-    <dt><%= __("ضريبة القيمة المضافة") %> (<%= __(vatPercent) %>%)</dt><dd><%= __(fmt(quote.vat)) %> <%= __("ريال") %></dd>
-    <dt class="quote__total"><%= __("الإجمالي المطلوب") %></dt><dd class="quote__total"><%= __(fmt(quote.total)) %> <%= __("ريال") %></dd>
-  </dl>
-</section>
+      <p class="co-label"><%= __("ما تشمله الباقة") %></p>
+      <%- include('../partials/plan-lines', { s: spec, listClass: 'plan-lines co-lines' }) %>
+    </section>
 
-<% if (!downgrade.ok) { %>
-  <section class="card detail-card"><p class="flash flash--danger" role="alert"><%= __(downgrade.message) %></p></section>
-<% } else { %>
-  <section class="card detail-card">
-    <h2><%= __("طريقة الدفع") %></h2>
-    <% if (!online) { %><p class="flash flash--info"><%= __("الدفع الإلكتروني غير مفعّل.") %></p><% } %>
-    <form method="post" action="/office/billing/orders" class="button-row">
-      <input type="hidden" name="plan" value="<%= __(plan.id) %>">
-      <input type="hidden" name="interval" value="<%= __(interval) %>">
-      <input type="hidden" name="promo" value="<%= __(promoApplied ? promoCode : '') %>">
-      <% if (online) { %><button type="submit" name="method" value="moyasar" class="btn btn--primary btn--large btn--block"><%= __(quote.total === 0 ? __('تفعيل الباقة') : __('ادفع بالبطاقة')) %></button><% } %>
-      <button type="submit" name="method" value="bank_transfer" class="btn btn--secondary btn--large btn--block"><%= __(quote.total === 0 ? __('تفعيل الباقة') : __('الدفع بالحوالة البنكية')) %></button>
-    </form>
-    <% if (online) { %><p class="muted"><%= __("لا نحفظ بيانات بطاقتك: تُدخَل في نموذج الدفع الآمن لدى مزوّد الدفع.") %></p><% } %>
-  </section>
-<% } %>
+    <% if (!downgrade.ok) { %>
+      <section class="co-card"><p class="flash flash--danger" role="alert"><%= __(downgrade.message) %></p></section>
+    <% } %>
+  </div>
+
+  <aside class="co-side">
+    <section class="co-card co-summary">
+      <h2><%= __("ملخص الطلب") %></h2>
+
+      <form method="get" action="/office/billing/checkout" class="co-promo" novalidate>
+        <input type="hidden" name="plan" value="<%= __(plan.id) %>">
+        <input type="hidden" name="interval" value="<%= __(interval) %>">
+        <label for="promo"><%= __("رمز الخصم (اختياري)") %></label>
+        <div class="co-promo__row">
+          <input id="promo" name="promo" class="input" dir="ltr" maxlength="30" value="<%= __(promoCode) %>" autocomplete="off">
+          <button type="submit" class="btn btn--secondary"><%= __("تطبيق") %></button>
+        </div>
+        <% if (promoApplied) { %><p class="co-promo__ok"><%= __("تم تطبيق رمز الخصم") %> <strong dir="ltr"><%= __(promoCode) %></strong>.</p><% } %>
+        <% if (promoError) { %><p class="co-promo__bad"><%= __(promoError) %></p><% } %>
+      </form>
+
+      <dl class="co-lines-sum quote">
+        <div><dt><%= __("باقة") %> <%= __(plan.name_ar) %> (<%= __(intervalLabel) %>)</dt><dd><%= __(fmt(quote.subtotal)) %> <%= __("ريال") %></dd></div>
+        <% if (quote.discount > 0) { %>
+          <div class="is-discount"><dt><%= __("الخصم") %></dt><dd>- <%= __(fmt(quote.discount)) %> <%= __("ريال") %></dd></div>
+          <div><dt><%= __("بعد الخصم") %></dt><dd><%= __(fmt(quote.net)) %> <%= __("ريال") %></dd></div>
+        <% } %>
+        <div><dt><%= __("ضريبة القيمة المضافة") %> (<%= __(vatPercent) %>%)</dt><dd><%= __(fmt(quote.vat)) %> <%= __("ريال") %></dd></div>
+        <div class="co-total quote__total"><dt><%= __("الإجمالي المطلوب") %></dt><dd><%= __(fmt(quote.total)) %> <%= __("ريال") %></dd></div>
+      </dl>
+
+      <% if (downgrade.ok) { %>
+        <form method="post" action="/office/billing/orders" class="co-pay">
+          <input type="hidden" name="plan" value="<%= __(plan.id) %>">
+          <input type="hidden" name="interval" value="<%= __(interval) %>">
+          <input type="hidden" name="promo" value="<%= __(promoApplied ? promoCode : '') %>">
+          <% if (quote.total === 0) { %>
+            <button type="submit" name="method" value="bank_transfer" class="btn btn--success btn--large btn--block"><%= __("تفعيل الباقة") %></button>
+          <% } else { %>
+            <% if (online) { %>
+              <button type="submit" name="method" value="moyasar" class="btn btn--success btn--large btn--block"><%- lock %><%= __("ادفع بالبطاقة") %></button>
+            <% } %>
+            <button type="submit" name="method" value="bank_transfer" class="btn <%= online ? 'btn--secondary' : 'btn--success' %> btn--large btn--block"><%= __("الدفع بالحوالة البنكية") %></button>
+          <% } %>
+        </form>
+        <% if (online) { %>
+          <p class="co-note"><%- lock %><span><%= __("لا نحفظ بيانات بطاقتك: تُدخَل في نموذج الدفع الآمن لدى مزوّد الدفع.") %></span></p>
+        <% } else if (quote.total > 0) { %>
+          <p class="co-note"><span><%= __("الدفع الإلكتروني غير مفعّل حالياً. ادفع بالحوالة البنكية وسيُفعَّل اشتراكك بعد مراجعتها.") %></span></p>
+        <% } %>
+      <% } %>
+    </section>
+  </aside>
+</div>

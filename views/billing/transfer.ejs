@@ -1,31 +1,56 @@
-<p class="back-link"><a href="/office/billing"><%= dir === 'rtl' ? '→' : '←' %> <%= __("رجوع إلى الاشتراك") %></a></p>
-<div class="page-head"><h1><%= __("الدفع بالحوالة البنكية") %></h1></div>
+<p class="back-link"><a href="/office/billing"><%= dir === 'rtl' ? '→' : '←' %> <%= __("رجوع إلى الباقات") %></a></p>
+<div class="co-head">
+  <h1><%= __("الدفع بالحوالة البنكية") %></h1>
+  <ol class="co-steps" aria-label="<%= __("الخطوات") %>">
+    <li class="is-done"><span>1</span><%= __("اختيار الباقة") %></li>
+    <li class="is-done"><span>2</span><%= __("مراجعة الطلب") %></li>
+    <li class="is-current"><span>3</span><%= __("الدفع") %></li>
+  </ol>
+</div>
 <% if (error) { %><div class="flash flash--danger" role="alert"><%= __(error) %></div><% } %>
-<section class="card detail-card">
-  <p class="lead"><%= __("حوّل المبلغ") %> <strong><%= __(fmt(order.total)) %> <%= __("ريال") %></strong> (<%= __("شامل الضريبة) ثم أرسل لنا مرجع الحوالة. رقم طلبك:") %> <strong><%= __(order.id) %></strong>.</p>
-  <% if (bank.iban || bank.name || bank.account_name) { %>
-    <dl class="details">
-      <% if (bank.name) { %><dt><%= __("البنك") %></dt><dd><%= __(bank.name) %></dd><% } %>
-      <% if (bank.account_name) { %><dt><%= __("اسم الحساب") %></dt><dd><%= __(bank.account_name) %></dd><% } %>
-      <% if (bank.iban) { %><dt><%= __("الآيبان") %></dt><dd dir="ltr"><%= __(bank.iban) %></dd><% } %>
-    </dl>
-  <% } else { %>
-    <p class="flash flash--warning"><%= __("لم تُضبط بيانات الحساب البنكي بعد. تواصل مع الدعم") %><% if (support.phone || support.email) { %>: <span dir="ltr"><%= __(support.phone) %> <%= __(support.email) %></span><% } %>.</p>
-  <% } %>
-</section>
-<section class="card detail-card">
-  <h2><%= __("أرسل مرجع الحوالة") %></h2>
-  <form method="post" action="/office/billing/orders/<%= __(order.id) %>/transfer" enctype="multipart/form-data" novalidate>
-    <div class="field">
-      <label for="reference"><%= __("رمز المرجع") %></label>
-      <input id="reference" name="reference" class="input" dir="ltr" maxlength="40" required>
-      <p class="field-hint"><%= __("رمز قصير تجده في إشعار البنك. لا تكتب رقم حساب أو آيبان.") %></p>
-    </div>
-    <div class="field">
-      <label for="receipt"><%= __("صورة الإيصال (اختياري)") %></label>
-      <input id="receipt" name="receipt" class="input input--file" type="file" accept="image/jpeg,image/png,image/webp">
-      <p class="field-hint"><%= __("صورة JPG أو PNG أو WebP حتى 5 ميجابايت.") %></p>
-    </div>
-    <button type="submit" class="btn btn--primary btn--large btn--block"><%= __("إرسال للمراجعة") %></button>
-  </form>
-</section>
+
+<div class="co-grid">
+  <div class="co-main">
+    <section class="co-card">
+      <div class="co-amount">
+        <p class="co-eyebrow"><%= __("المبلغ المطلوب تحويله") %></p>
+        <p class="co-amount__value"><strong><%= __(fmt(order.total)) %></strong> <span><%= __("ريال") %></span></p>
+        <p class="co-amount__sub"><%= __("شامل ضريبة القيمة المضافة") %> · <%= __("رقم الطلب") %> <strong><%= __(order.id) %></strong></p>
+      </div>
+      <p class="co-label"><%= __("حوّل إلى الحساب التالي") %></p>
+      <% if (bank.iban || bank.name || bank.account_name) { %>
+        <dl class="co-bank">
+          <% if (bank.name) { %><div><dt><%= __("البنك") %></dt><dd><%= __(bank.name) %></dd></div><% } %>
+          <% if (bank.account_name) { %><div><dt><%= __("اسم الحساب") %></dt><dd><%= __(bank.account_name) %></dd></div><% } %>
+          <% if (bank.iban) { %><div><dt><%= __("الآيبان") %></dt><dd dir="ltr" class="co-bank__iban"><%= __(bank.iban) %></dd></div><% } %>
+        </dl>
+      <% } else { %>
+        <p class="flash flash--warning"><%= __("لم تُضبط بيانات الحساب البنكي بعد. تواصل مع الدعم") %><% if (support.phone || support.email) { %>: <span dir="ltr"><%= __(support.phone) %> <%= __(support.email) %></span><% } %>.</p>
+      <% } %>
+      <ol class="co-how">
+        <li><%= __("حوّل المبلغ كاملاً من تطبيق بنكك.") %></li>
+        <li><%= __("انسخ رمز المرجع من إشعار البنك، وأرسله في النموذج.") %></li>
+        <li><%= __("نراجع الحوالة ونفعّل اشتراكك، ويصلك إشعار بذلك.") %></li>
+      </ol>
+    </section>
+  </div>
+
+  <aside class="co-side">
+    <section class="co-card">
+      <h2><%= __("أرسل مرجع الحوالة") %></h2>
+      <form method="post" action="/office/billing/orders/<%= __(order.id) %>/transfer" enctype="multipart/form-data" novalidate class="co-form">
+        <div class="field">
+          <label for="reference"><%= __("رمز المرجع") %></label>
+          <input id="reference" name="reference" class="input" dir="ltr" maxlength="40" required>
+          <p class="field-hint"><%= __("رمز قصير تجده في إشعار البنك. لا تكتب رقم حساب أو آيبان.") %></p>
+        </div>
+        <div class="field">
+          <label for="receipt"><%= __("صورة الإيصال (اختياري)") %></label>
+          <input id="receipt" name="receipt" class="input input--file co-file" type="file" accept="image/jpeg,image/png,image/webp">
+          <p class="field-hint"><%= __("صورة JPG أو PNG أو WebP حتى 5 ميجابايت.") %></p>
+        </div>
+        <button type="submit" class="btn btn--success btn--large btn--block"><%= __("إرسال للمراجعة") %></button>
+      </form>
+    </section>
+  </aside>
+</div>

@@ -151,6 +151,8 @@ async function renderCheckout(req, res, { plan, interval, promoCode, error = nul
     error,
     fmt: money.formatHalalas,
     vatPercent: billing.VAT_RATE_BP / 100,
+    spec: officialPricing.planSpec(plan, await officialPricing.customDomainAddon(db.pool)),
+    prices: { monthly: pricing.planPrice(plan, 'monthly'), yearly: pricing.planPrice(plan, 'yearly') },
   });
 }
 
