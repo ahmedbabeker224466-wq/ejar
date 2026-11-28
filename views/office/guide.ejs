@@ -1,0 +1,35 @@
+<div class="page-head">
+  <div>
+    <h1><%= __("دليل الخدمات") %></h1>
+    <p class="muted"><%= __("كل العمل داخل لوحة المكتب خطوة بخطوة. الأرقام على الصور تطابق أرقام الخطوات.") %></p>
+  </div>
+  <a class="btn btn--primary" href="<%= pdf %>" download><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg><%= __("تحميل الدليل PDF") %></a>
+</div>
+
+<nav class="gd-toc card" aria-label="<%= __("المحتويات") %>">
+  <% chapters.forEach(function (ch, ci) { %>
+    <div class="gd-toc__ch">
+      <p class="gd-toc__title"><%= ci + 1 %>. <%= __(ch.title) %></p>
+      <ul>
+        <% ch.sections.forEach(function (s) { %><li><a class="gd-toc__link" href="#g-<%= s.img %>"><%= __(s.title) %></a></li><% }) %>
+      </ul>
+    </div>
+  <% }) %>
+</nav>
+
+<% chapters.forEach(function (ch, ci) { %>
+  <h2 class="gd-chapter"><span><%= __("الفصل") %> <%= ci + 1 %></span><%= __(ch.title) %></h2>
+  <% ch.sections.forEach(function (s) { %>
+    <section class="card gd-sec" id="g-<%= s.img %>">
+      <h3><%= __(s.title) %></h3>
+      <p class="muted"><%= __(s.intro) %></p>
+      <div class="gd-body<%= /mobile/.test(s.img) ? ' gd-body--phone' : '' %>">
+        <figure class="gd-fig"><img src="/img/guide/<%= s.img %>.jpg" alt="<%= __(s.title) %>" loading="lazy"></figure>
+        <ol class="gd-steps">
+          <% s.steps.forEach(function (t, i) { %><li><span class="gd-n"><%= i + 1 %></span><p><%= __(t) %></p></li><% }) %>
+        </ol>
+      </div>
+      <a class="btn btn--ghost btn--small gd-top" href="#main-top"><%= __("إلى المحتويات") %></a>
+    </section>
+  <% }) %>
+<% }) %>

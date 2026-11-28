@@ -30,6 +30,8 @@ const OFFICE_NAV = [
   // Owner's request (Nov 2026): fewer items. Maintenance workers live under الصيانة,
   // the domain and the audit log under الإعدادات (their pages and routes are unchanged).
   { key: 'settings', href: '/office/settings', label: 'الإعدادات', capability: 'settings.basic', group: 'المكتب', also: ['/office/domain', '/office/audit'] },
+  // «دليل الخدمات» (owner's request, Nov 2026): the illustrated guide, for every office role.
+  { key: 'guide', href: '/office/guide', label: 'دليل الخدمات', capability: 'contracts', group: 'المكتب' },
 ];
 
 const ROLE_LABELS = {

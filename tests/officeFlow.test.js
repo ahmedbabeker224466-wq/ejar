@@ -504,7 +504,7 @@ test('the sidebar shows only the items each role may open', { skip }, async () =
   const staff = await addMember(owner.office.id, phone(31), 'office_staff');
   const all = ['/office', '/office/billing', '/office/contracts', '/office/landlords', '/office/units', '/office/tenants',
     '/office/payments', '/office/accounting', '/office/maintenance', '/office/tasks', '/office/messages',
-    '/office/listings', '/office/leads', '/office/reports', '/office/team', '/office/settings'];
+    '/office/listings', '/office/leads', '/office/reports', '/office/team', '/office/settings', '/office/guide'];
 
   assert.deepEqual(navHrefs((await request('/office', { cookie: owner.cookie })).text), all);
   assert.deepEqual(
@@ -513,7 +513,7 @@ test('the sidebar shows only the items each role may open', { skip }, async () =
   );
   assert.deepEqual(navHrefs((await request('/office', { cookie: staff })).text), [
     '/office', '/office/contracts', '/office/landlords', '/office/units', '/office/tenants',
-    '/office/payments', '/office/maintenance', '/office/tasks', '/office/messages', '/office/leads', '/office/settings',
+    '/office/payments', '/office/maintenance', '/office/tasks', '/office/messages', '/office/leads', '/office/settings', '/office/guide',
   ]);
   assert.match((await request('/office', { cookie: owner.cookie })).text, /class="office-nav__logout"/, 'sign-out sits at the end of the menu');
 

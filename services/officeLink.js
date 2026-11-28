@@ -37,7 +37,7 @@ const FIXED = [
   'admin', 'office', 'platform', 'login', 'logout', 'join', 'health', 'api', 'static', 'public', 'listings', 'blog',
   'pricing', 'features', 'about', 'contact', 'terms', 'privacy', 'disclaimer', 'landlord', 'tenant', 'billing',
   'www', 'aqdi', 'ejar', 'support', 'help', 'rega', 'zatca', 'gov', 'official',
-  'assets', 'img', 'images', 'uploads', 'favicon', 'auth', 'account', 'signup', 'signin', 'home', 'dashboard',
+  'assets', 'img', 'images', 'docs', 'uploads', 'favicon', 'auth', 'account', 'signup', 'signin', 'home', 'dashboard',
   'mail', 'email', 'root', 'null', 'undefined',
 ];
 const RESERVED = new Set([...MOUNTED, ...FIXED]);

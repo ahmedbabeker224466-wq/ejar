@@ -260,6 +260,13 @@ router.use(billingRoutes.office);
 router.use(listingRoutes);
 router.use(importRoutes);
 
+// ------------------------------------------------------------ guide («دليل الخدمات»)
+
+router.get('/office/guide', requirePerm('contracts'), (req, res) => {
+  const guide = require('../config/guide');
+  return res.render('office/guide', { title: 'دليل الخدمات', chapters: guide.CHAPTERS, pdf: guide.PDF });
+});
+
 // ------------------------------------------------------------ search (top bar)
 
 router.get('/office/search', async (req, res, next) => {

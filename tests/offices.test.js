@@ -80,13 +80,13 @@ const ALL = OFFICE_NAV.map((i) => i.key);
 const NAV = {
   office_owner: ALL,
   office_manager: ALL.filter((k) => !['billing'].includes(k)),
-  office_staff: ['home', 'contracts', 'landlords', 'units', 'tenants', 'payments', 'maintenance', 'tasks', 'messages', 'leads', 'settings'],
+  office_staff: ['home', 'contracts', 'landlords', 'units', 'tenants', 'payments', 'maintenance', 'tasks', 'messages', 'leads', 'settings', 'guide'],
 };
 
-test('the navigation has the 16 items in order, settings last', () => {
+test('the navigation has the 17 items in order, settings then the guide last', () => {
   assert.deepEqual(ALL, [
     'home', 'billing', 'contracts', 'landlords', 'units', 'tenants', 'payments', 'accounting', 'maintenance',
-    'tasks', 'messages', 'listings', 'leads', 'reports', 'team', 'settings',
+    'tasks', 'messages', 'listings', 'leads', 'reports', 'team', 'settings', 'guide',
   ]);
 });
 

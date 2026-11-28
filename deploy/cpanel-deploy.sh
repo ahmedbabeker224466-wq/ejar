@@ -38,7 +38,7 @@ echo "Copying files to $DEPLOYPATH"
 rsync -a --checksum \
   --exclude='.git' --exclude='.github' --exclude='.cpanel.yml' \
   --exclude='node_modules' --exclude='.env' --exclude='.env.*' \
-  --exclude='tests' --exclude='docs' --exclude='reference' --exclude='*.md' \
+  --exclude='tests' --exclude='/docs' --exclude='reference' --exclude='*.md' \
   --exclude='uploads' --exclude='storage' --exclude='backups' --exclude='tmp' \
   --exclude='*.log' \
   ./ "$DEPLOYPATH/"

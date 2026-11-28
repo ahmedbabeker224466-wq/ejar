@@ -171,7 +171,7 @@ function fakeRepo() {
   const app = path.join(base, 'aqdi');
   const files = {
     'package.json': '{"name":"aqdi"}', 'server.js': 'new server', 'routes/a.js': 'route', '.env': 'REPO_ENV=1',
-    'tests/x.test.js': 't', 'docs/D.md': 'd', 'README.md': 'r', 'storage/uploads/p.jpg': 'repo-photo',
+    'tests/x.test.js': 't', 'docs/D.md': 'd', 'public/docs/guide.pdf': 'pdf', 'README.md': 'r', 'storage/uploads/p.jpg': 'repo-photo',
     'node_modules/m/index.js': 'm', '.git/HEAD': 'h', '.github/workflows/x.yml': 'w', 'backups/b.enc': 'b', 'tmp/old.txt': 'o',
   };
   for (const [p, c] of Object.entries(files)) {
@@ -205,6 +205,7 @@ test('server deploy: copies the app, keeps .env and uploads, installs, then rest
     const at = (p) => path.join(f.app, p);
     assert.equal(fs.readFileSync(at('server.js'), 'utf8'), 'new server');
     assert.ok(fs.existsSync(at('routes/a.js')));
+    assert.ok(fs.existsSync(at('public/docs/guide.pdf')), 'public/docs (the guide PDF) is deployed');
     assert.equal(fs.readFileSync(at('.env'), 'utf8'), 'LIVE_ENV=1', '.env is never overwritten');
     assert.equal(fs.readFileSync(at('storage/uploads/live.jpg'), 'utf8'), 'live-photo', 'uploads survive');
     for (const p of ['tests', 'docs', 'README.md', 'node_modules', '.git', '.github', 'backups', 'storage/uploads/p.jpg', 'tmp/old.txt']) {

@@ -225,3 +225,17 @@ test('tenant receipt photo: attached once to a reported payment, seen by the off
   const [[after]] = await db.pool.query('SELECT status, report_receipt FROM contract_payments WHERE id = ?', [p.id]);
   assert.deepEqual([after.status, after.report_receipt], ['paid', null]);
 });
+
+test('guide: every section has its picture, the PDF exists, and the page opens for staff', { skip }, async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const guide = require('../config/guide');
+  for (const ch of guide.CHAPTERS) for (const s of ch.sections) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'img', 'guide', `${s.img}.jpg`)), s.img);
+  assert.ok(fs.statSync(path.join(__dirname, '..', 'public', guide.PDF)).size > 100000);
+  const a = await fx.office(10, 'تجربة-دليل', { units: 0 });
+  const staff = await http.addMember(a.office.id, phone(11), 'office_staff');
+  const page = await http.request('/office/guide', { cookie: staff });
+  assert.equal(page.status, 200);
+  assert.match(page.text, /ربط الدومين/);
+  assert.match(page.text, /href="\/docs\/mi3aad-office-guide\.pdf"/);
+});

@@ -1112,3 +1112,24 @@ body.office-body details.st-more > summary { margin-bottom: 8px; }
   body.office-body .ct-head__line h1 { font-size: 1.3rem; }
 }
 @media (max-width: 480px) { body.office-body .office-top__trial, body.office-body .office-top .lang-switch { display: none; } body.office-body .quicknew summary span { display: none; } }
+
+/* ---- guide page («دليل الخدمات») ---- */
+body.office-body .gd-toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px 24px; padding: 20px 22px; }
+body.office-body .gd-toc__title { margin: 0 0 6px; font-weight: 800; color: var(--ui-blue); }
+body.office-body .gd-toc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+body.office-body a.gd-toc__link { padding: 0; border: 0; background: none; color: var(--ui-ink); font-weight: 500; text-decoration: none; font-size: .92rem; }
+@media (hover: hover) { body.office-body a.gd-toc__link:hover { color: var(--ui-blue); } }
+body.office-body .gd-chapter { display: flex; align-items: baseline; gap: 10px; margin: 28px 0 12px; font-size: 1.35rem; }
+body.office-body .gd-chapter span { color: #ea580c; font-size: .85rem; font-weight: 700; }
+body.office-body .gd-sec { margin-bottom: 16px; scroll-margin-top: 90px; }
+body.office-body .gd-sec h3 { margin: 0; font-size: 1.15rem; }
+body.office-body .gd-sec > .muted { margin: 4px 0 14px; }
+body.office-body .gd-body { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1100px) { body.office-body .gd-body { grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); align-items: start; } body.office-body .gd-body--phone { grid-template-columns: 300px minmax(0, 1fr); } }
+body.office-body .gd-fig { margin: 0; border: 1px solid var(--ui-line); border-radius: 12px; overflow: hidden; }
+body.office-body .gd-fig img { display: block; width: 100%; height: auto; }
+body.office-body .gd-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+body.office-body .gd-steps li { display: flex; gap: 10px; align-items: flex-start; }
+body.office-body .gd-steps p { margin: 0; line-height: 1.7; }
+body.office-body .gd-n { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #ea580c; color: #fff; font-weight: 700; font-size: .85rem; margin-top: 2px; }
+body.office-body .gd-top { margin-top: 12px; }
