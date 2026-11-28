@@ -23,6 +23,7 @@ const subscriptions = require('./subscriptions');
 const moyasar = require('./moyasar');
 const platformSettings = require('./platformSettings');
 const { scopeToOffice } = require('./scopeToOffice');
+const savedCard = require('./savedCard');
 const { withTransaction } = require('./transaction');
 const { createNotification } = require('./notifications');
 const { createAudit } = require('./audit');
@@ -55,6 +56,8 @@ function present(row) {
     expiresAt: row.expires_at,
     paidAt: row.paid_at,
     invoiceId: row.invoice_id === null ? null : Number(row.invoice_id),
+    autoRenew: Boolean(Number(row.auto_renew || 0)),
+    origin: row.origin || 'office',
     createdAt: row.created_at,
   };
 }
@@ -89,7 +92,7 @@ async function pendingTransfersFor(pool, officeId) {
  * { ok: false, error, message } with error one of:
  * bad_input | admin_suspended | plan_unavailable | downgrade | promo.
  */
-async function createOrder(pool, { officeId, userId, planId, interval, method, promoCode = '', now = new Date() }) {
+async function createOrder(pool, { officeId, userId, planId, interval, method, promoCode = '', autoRenew = false, origin = 'office', now = new Date() }) {
   if (!Object.hasOwn(billing.INTERVAL_MONTHS, interval) || !METHODS.includes(method)) {
     return { ok: false, error: 'bad_input', message: 'اختر الباقة وطريقة الدفع.' };
   }
@@ -146,6 +149,8 @@ async function createOrder(pool, { officeId, userId, planId, interval, method, p
       promo_code: promo ? promo.code : null,
       created_by: userId,
       expires_at: hoursAfter(now, ttl),
+      auto_renew: method === 'moyasar' && autoRenew ? 1 : 0,
+      origin: origin === 'auto_renew' ? 'auto_renew' : 'office',
     });
     if (promo) await promos.recordUsage(conn, { promoId: promo.id, officeId, orderId });
     const [row] = await scoped.query('SELECT * FROM orders WHERE id = ? AND office_id = :office_id', [orderId]);
@@ -184,7 +189,7 @@ async function failOrder(pool, { orderId, reason }) {
  *   { status: 'not_found' }
  * Late payments (the order already failed or expired) are accepted when they match.
  */
-async function settleInTx(conn, { orderId, provider, providerRef, amount, currency, last4 = null, confirmedBy = null, now = new Date(), seller }) {
+async function settleInTx(conn, { orderId, provider, providerRef, amount, currency, last4 = null, cardToken = null, cardBrand = null, confirmedBy = null, now = new Date(), seller }) {
   const [[order]] = await conn.query('SELECT * FROM orders WHERE id = ? FOR UPDATE', [orderId]);
   if (!order) return { status: 'not_found' };
   const [[known]] = await conn.query('SELECT id FROM platform_payments WHERE provider = ? AND provider_ref = ?', [provider, providerRef]);
@@ -223,8 +228,19 @@ async function settleInTx(conn, { orderId, provider, providerRef, amount, curren
   await record('paid', invoice.id);
   await conn.query("UPDATE orders SET status = 'paid', paid_at = ?, invoice_id = ?, fail_reason = NULL WHERE id = ?", [now, invoice.id, order.id]);
   await promos.markRedeemed(conn, { orderId: Number(order.id), promoId: order.promo_id, officeId: Number(order.office_id) });
+  // A card payment the owner asked to keep for automatic renewal: the token is sealed and stored.
+  let cardSaved = false;
+  if (provider === 'moyasar' && Number(order.auto_renew) === 1 && order.origin !== 'auto_renew' && cardToken) {
+    // A card that cannot be stored (e.g. SECRET_BOX_KEY missing) never blocks the payment itself.
+    try {
+      await savedCard.save(conn, { officeId: Number(order.office_id), token: cardToken, brand: cardBrand, last4, now });
+      cardSaved = true;
+    } catch (err) {
+      logger.error(`Saving the card for automatic renewal failed: ${err.code || err.name}`);
+    }
+  }
   await createAudit(conn).write(confirmedBy, order.office_id, 'billing.paid', 'order', order.id, null, {
-    provider, plan: order.plan_code, interval: order.billing_interval, invoice_no: invoice.invoiceNo,
+    provider, plan: order.plan_code, interval: order.billing_interval, invoice_no: invoice.invoiceNo, card_saved: cardSaved, origin: order.origin || 'office',
   }, null);
   return {
     status: 'paid', orderId: Number(order.id), officeId: Number(order.office_id), ownerId: office.owner_id,
@@ -280,7 +296,8 @@ async function settleMoyasar(pool, { paymentId, expectOrderId = null, now = new 
   if (payment.status === 'paid') {
     if (payment.amount === null) return { status: 'unverified', error: 'bad_reply' };
     return settle(pool, {
-      orderId: Number(orderId), provider: 'moyasar', providerRef: payment.id, amount: payment.amount, currency: payment.currency, last4: payment.last4, now,
+      orderId: Number(orderId), provider: 'moyasar', providerRef: payment.id, amount: payment.amount, currency: payment.currency, last4: payment.last4,
+      cardToken: payment.token, cardBrand: payment.brand, now,
     });
   }
   if (payment.status === 'failed') {

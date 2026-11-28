@@ -134,6 +134,7 @@ const JOBS = {
   late_payments: { schedule: '20 0 * * *', label: 'تعليم الدفعات المتأخرة', run: ({ pool, now }) => contractStatus.markLatePayments({ pool, today: riyadhDate(now) }) },
   digest: { schedule: '0 8 * * *', label: 'ملخص المكتب اليومي', run: runDigest },
   expire_invites: { schedule: '15 * * * *', label: 'تنظيف رموز الدعوة القديمة', run: runExpireInvites },
+  auto_renew: { schedule: '30 5 * * *', label: 'التجديد التلقائي من البطاقة المحفوظة', run: ({ pool, now }) => require('./autoRenew').runDaily({ pool, now }) },
   plan_renewal: { schedule: '0 6 * * *', label: 'تجديد الاشتراكات وتذكيراتها', run: ({ pool, now }) => subscriptions.runDaily({ pool, now }) },
   listings_expiry: { schedule: '40 * * * *', label: 'إخفاء الإعلانات المنتهية وتذكير أصحابها', run: ({ pool, now }) => listings.runExpiry({ pool, now }) },
   purge_inquiries: { schedule: '30 3 * * *', label: 'حذف استفسارات الإعلانات بعد 90 يوماً', run: async ({ pool, now }) => (await inquiries.purgeOld({ pool, now })) + (await require('./leads').purgeContacts({ pool, now })) },

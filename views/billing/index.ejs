@@ -23,6 +23,38 @@
 
 
 
+<section class="card detail-card ar-card" id="auto-renew">
+  <div class="ar-head">
+    <div>
+      <h2><%= __("التجديد التلقائي") %></h2>
+      <p class="muted"><%= __(card.autoRenew ? __('يُجدَّد اشتراكك تلقائياً من البطاقة المحفوظة قبل نهاية كل فترة بيوم.') : card.card ? __('التجديد التلقائي متوقف. ستصلك تذكيرات لتجدد بنفسك.') : __('ادفع بالبطاقة واختر «تجديد تلقائي» ليُجدَّد اشتراكك دون أن تتذكر.')) %></p>
+    </div>
+    <span class="badge badge--bill-<%= card.autoRenew ? 'success' : 'info' %>"><%= __(card.autoRenew ? __('مفعّل') : __('غير مفعّل')) %></span>
+  </div>
+  <% if (card.card) { %>
+    <div class="ar-card__row">
+      <div class="ar-cardchip">
+        <span class="ar-cardchip__brand ar-cardchip__brand--<%= __(card.card.brand || 'card') %>"><%= __(card.card.brandLabel) %></span>
+        <span class="ar-cardchip__num" dir="ltr">•••• <%= __(card.card.last4 || '') %></span>
+      </div>
+      <div class="button-row">
+        <form method="post" action="/office/billing/auto-renew">
+          <input type="hidden" name="on" value="<%= card.autoRenew ? '0' : '1' %>">
+          <button type="submit" class="btn <%= card.autoRenew ? 'btn--danger' : 'btn--success' %> btn--small"><%= __(card.autoRenew ? __('إيقاف التجديد التلقائي') : __('تشغيل التجديد التلقائي')) %></button>
+        </form>
+        <details class="ar-del">
+          <summary class="btn btn--secondary btn--small"><%= __("حذف البطاقة") %></summary>
+          <form method="post" action="/office/billing/card/delete" class="ar-del__box">
+            <p><%= __("حذف البطاقة المحفوظة؟ سيتوقف التجديد التلقائي.") %></p>
+            <button type="submit" class="btn btn--danger btn--small"><%= __("نعم، احذف البطاقة") %></button>
+          </form>
+        </details>
+      </div>
+    </div>
+    <p class="field-hint"><%= __("البطاقة محفوظة لدى مزوّد الدفع، ولا نحفظ رقمها عندنا؛ نعرض آخر 4 أرقام فقط.") %></p>
+  <% } %>
+</section>
+
 <% if (!suspendedByAdmin) { %>
 <section class="card detail-card bill-plans">
   <div class="bill-plans__head">
@@ -105,4 +137,4 @@
     </ul>
   <% } else { %><p class="empty-state"><%= __("لا توجد فواتير بعد.") %></p><% } %>
 </section>
-<p class="muted"><%= __("الاشتراك لا يتجدد تلقائياً: ندعوك للتجديد قبل انتهائه بـ 7 و3 ويوم. بعد الانتهاء يبقى الحساب للقراءة فقط") %> <%= __(graceDays) %> <%= __("أيام ثم يُوقف.") %></p>
+<% if (!card.autoRenew) { %><p class="muted"><%= __("التجديد التلقائي غير مفعّل: نذكّرك قبل انتهاء الاشتراك بـ 7 و3 أيام ويوم. بعد الانتهاء يبقى الحساب للقراءة فقط") %> <%= __(graceDays) %> <%= __("أيام ثم يُوقف.") %></p><% } %>

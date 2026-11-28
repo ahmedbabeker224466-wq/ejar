@@ -86,7 +86,12 @@
             <button type="submit" name="method" value="bank_transfer" class="btn btn--success btn--large btn--block"><%= __("تفعيل الباقة") %></button>
           <% } else { %>
             <% if (online) { %>
+              <label class="co-auto">
+                <input type="checkbox" name="auto_renew" value="1" checked>
+                <span><strong><%= __("تجديد تلقائي بهذه البطاقة") %></strong><span><%= __("نحفظ البطاقة لدى مزوّد الدفع ونجدّد الاشتراك قبل نهاية كل فترة بيوم. يمكنك إيقافه أو حذف البطاقة في أي وقت.") %></span></span>
+              </label>
               <button type="submit" name="method" value="moyasar" class="btn btn--success btn--large btn--block"><%- lock %><%= __("ادفع بالبطاقة") %></button>
+              <p class="co-cards" aria-label="<%= __("البطاقات المقبولة") %>"><span>mada</span><span>VISA</span><span>Mastercard</span></p>
             <% } %>
             <button type="submit" name="method" value="bank_transfer" class="btn <%= online ? 'btn--secondary' : 'btn--success' %> btn--large btn--block"><%= __("الدفع بالحوالة البنكية") %></button>
           <% } %>

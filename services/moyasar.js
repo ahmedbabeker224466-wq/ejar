@@ -64,8 +64,8 @@ function secretsMatch(given, expected) {
   return crypto.timingSafeEqual(a, b);
 }
 
-function request({ method, url, headers = {}, timeoutMs = billing.MOYASAR.TIMEOUT_MS }) {
-  if (transport) return Promise.resolve(transport({ method, url, headers, timeoutMs }));
+function request({ method, url, headers = {}, body = null, timeoutMs = billing.MOYASAR.TIMEOUT_MS }) {
+  if (transport) return Promise.resolve(transport({ method, url, headers, body, timeoutMs }));
   if (inTests()) return Promise.resolve({ error: 'network_disabled_in_tests' });
   return new Promise((resolve) => {
     let settled = false;
@@ -95,6 +95,7 @@ function request({ method, url, headers = {}, timeoutMs = billing.MOYASAR.TIMEOU
       finish({ error: 'timeout' });
     });
     req.on('error', (err) => finish({ error: err.code || 'request_error' }));
+    if (body !== null) req.write(body);
     req.end();
   });
 }
@@ -130,19 +131,92 @@ async function fetchPayment(id, env = process.env) {
   if (!body || typeof body !== 'object' || typeof body.id !== 'string' || typeof body.status !== 'string') {
     return { ok: false, error: 'bad_reply' };
   }
-  const number = body.source && typeof body.source.number === 'string' ? /(\d{4})$/.exec(body.source.number) : null;
+  return { ok: true, payment: shapePayment(body) };
+}
+
+const BRANDS = ['mada', 'visa', 'mastercard', 'amex', 'unionpay'];
+
+/**
+ * Keeps only what we use from a payment object. The saved-card token (when the
+ * card was saved) and the brand are read here; the card holder's name and the
+ * masked number are never kept (only its last 4 digits).
+ */
+function shapePayment(body) {
+  const source = body.source && typeof body.source === 'object' ? body.source : {};
+  const number = typeof source.number === 'string' ? /(\d{4})$/.exec(source.number) : null;
   const orderId = body.metadata && body.metadata.order_id !== undefined ? String(body.metadata.order_id) : null;
+  const token = typeof source.token === 'string' && /^token_[A-Za-z0-9]{8,80}$/.test(source.token) ? source.token : null;
+  const brand = typeof source.company === 'string' && BRANDS.includes(source.company.toLowerCase()) ? source.company.toLowerCase() : null;
   return {
-    ok: true,
-    payment: {
-      id: body.id,
-      status: body.status,
-      amount: Number.isInteger(body.amount) ? body.amount : null,
-      currency: typeof body.currency === 'string' ? body.currency.toUpperCase() : null,
-      orderId: orderId && /^\d{1,18}$/.test(orderId) ? orderId : null,
-      last4: number ? number[1] : null,
-    },
+    id: body.id,
+    status: body.status,
+    amount: Number.isInteger(body.amount) ? body.amount : null,
+    currency: typeof body.currency === 'string' ? body.currency.toUpperCase() : null,
+    orderId: orderId && /^\d{1,18}$/.test(orderId) ? orderId : null,
+    last4: number ? number[1] : null,
+    token,
+    brand,
   };
+}
+
+/** A saved-card token as Moyasar issues it (token_...). */
+function validToken(token) {
+  return typeof token === 'string' && /^token_[A-Za-z0-9]{8,80}$/.test(token);
+}
+
+/**
+ * Charges a saved card (automatic renewal): POST /v1/payments with a token
+ * source. Returns { ok: true, payment } (status paid | failed | initiated ...)
+ * or { ok: false, error } with a short code. The caller still confirms a paid
+ * payment by fetching it before anything is activated.
+ */
+async function chargeToken({ token, amount, currency, description, orderId, callbackUrl, env = process.env }) {
+  const cfg = config(env);
+  if (!cfg.enabled) return { ok: false, error: 'no_keys' };
+  if (!validToken(token)) return { ok: false, error: 'bad_token' };
+  if (!Number.isInteger(amount) || amount <= 0) return { ok: false, error: 'bad_amount' };
+  const auth = Buffer.from(`${cfg.secret}:`).toString('base64');
+  const payload = JSON.stringify({
+    amount,
+    currency,
+    description,
+    callback_url: callbackUrl,
+    source: { type: 'token', token },
+    metadata: { order_id: String(orderId) },
+  });
+  const res = await request({
+    method: 'POST',
+    url: `${billing.MOYASAR.API_BASE}/payments`,
+    headers: { Authorization: `Basic ${auth}`, Accept: 'application/json', 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
+    body: payload,
+  });
+  if (!res || res.error) return { ok: false, error: 'network' };
+  let body;
+  try {
+    body = JSON.parse(res.body);
+  } catch {
+    return { ok: false, error: 'bad_reply' };
+  }
+  if (res.status !== 200 && res.status !== 201) {
+    // A declined card comes back as an error object; keep only a short code.
+    return { ok: false, error: `http_${res.status}` };
+  }
+  if (!body || typeof body !== 'object' || typeof body.id !== 'string' || typeof body.status !== 'string') return { ok: false, error: 'bad_reply' };
+  return { ok: true, payment: shapePayment(body) };
+}
+
+/** Deletes a saved card at Moyasar (best effort; the local copy is removed either way). */
+async function deleteToken(token, env = process.env) {
+  const cfg = config(env);
+  if (!cfg.enabled || !validToken(token)) return { ok: false, error: cfg.enabled ? 'bad_token' : 'no_keys' };
+  const auth = Buffer.from(`${cfg.secret}:`).toString('base64');
+  const res = await request({
+    method: 'DELETE',
+    url: `${billing.MOYASAR.API_BASE}/tokens/${encodeURIComponent(token)}`,
+    headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' },
+  });
+  if (!res || res.error) return { ok: false, error: 'network' };
+  return res.status === 204 || res.status === 200 ? { ok: true } : { ok: false, error: `http_${res.status}` };
 }
 
 /**
@@ -159,8 +233,10 @@ function formConfig({ order, description, callbackUrl, env = process.env }) {
     publishable_api_key: cfg.publishable,
     callback_url: callbackUrl,
     methods: ['creditcard'],
+    supported_networks: ['mada', 'visa', 'mastercard'],
     metadata: { order_id: String(order.id) },
+    ...(order.autoRenew ? { credit_card: { save_card: true } } : {}),
   };
 }
 
-module.exports = { setTransport, config, secretsMatch, validPaymentId, fetchPayment, formConfig };
+module.exports = { setTransport, config, secretsMatch, validPaymentId, validToken, fetchPayment, chargeToken, deleteToken, formConfig, shapePayment };

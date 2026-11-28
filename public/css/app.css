@@ -496,3 +496,27 @@ body.office-body .co-lines li.is-off svg { color: var(--ui-faint); }
 .co-form { display: grid; gap: 14px; margin-top: 14px; }
 body.office-body .co-file { padding: 6px; min-height: 48px; color: var(--ui-muted); font-size: .86rem; }
 body.office-body .co-file::file-selector-button { margin-inline-end: 10px; height: 34px; padding: 0 14px; border: 1px solid #d3d9e3; border-radius: 7px; background: #f5f7fa; color: var(--ui-ink); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Automatic renewal */
+.co-auto { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--ui-green-soft); background: #f4fbf6; border-color: #c4e5cf; border-radius: 10px; cursor: pointer; }
+.co-auto input { flex: none; width: 18px; height: 18px; margin-top: 3px; accent-color: var(--ui-green); }
+.co-auto > span { display: grid; gap: 3px; }
+.co-auto strong { font-size: .92rem; color: var(--ui-ink); }
+.co-auto > span > span { color: var(--ui-muted); font-size: .8rem; line-height: 1.6; }
+.co-cards { display: flex; justify-content: center; gap: 6px; margin: 2px 0 0; }
+.co-cards span { padding: 3px 9px; border: 1px solid var(--ui-line); border-radius: 6px; background: #fff; color: var(--ui-ink-2); font-size: .72rem; font-weight: 800; letter-spacing: .02em; direction: ltr; }
+.ar-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ar-head h2 { margin: 0 0 4px; }
+.ar-head p { margin: 0; }
+.ar-card__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 14px 16px; border: 1px solid var(--ui-line); border-radius: 12px; background: #fafbfc; }
+.ar-cardchip { display: flex; align-items: center; gap: 12px; }
+.ar-cardchip__brand { display: inline-grid; place-items: center; min-width: 64px; height: 40px; padding: 0 10px; border-radius: 8px; background: #1b2a4a; color: #fff; font-size: .82rem; font-weight: 800; }
+.ar-cardchip__brand--mada { background: #0a7d4f; }
+.ar-cardchip__brand--visa { background: #1a1f71; }
+.ar-cardchip__brand--mastercard { background: #2b2b2b; }
+.ar-cardchip__num { font-size: 1.05rem; font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.ar-del { position: relative; }
+.ar-del > summary { list-style: none; }
+.ar-del > summary::-webkit-details-marker { display: none; }
+.ar-del__box { margin-top: 8px; padding: 12px; border: 1px solid #f3c7c7; border-radius: 10px; background: var(--ui-red-soft); display: grid; gap: 8px; }
+.ar-del__box p { margin: 0; font-size: .86rem; color: #7d1d1d; }

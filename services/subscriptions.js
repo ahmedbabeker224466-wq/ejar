@@ -221,10 +221,15 @@ async function runDaily({ pool, now = new Date(), officeId = null }) {
     if (threshold === null) continue;
     const label = threshold === 1 ? 'غداً' : `بعد ${threshold} أيام`;
     const what = office.status === 'trial' ? 'تجربتك المجانية' : 'اشتراكك';
+    // With automatic renewal on, the reminder says the card will be charged instead.
+    const auto = office.status === 'active' ? await require('./savedCard').summary(pool, office.id) : null;
+    const autoText = auto && auto.autoRenew
+      ? `سيُجدَّد ${what} في ${office.name} تلقائياً من بطاقة ${auto.card.brandLabel}${auto.card.last4 ? ` المنتهية بـ ${auto.card.last4}` : ''} قبل نهاية الفترة بيوم. يمكنك إيقاف التجديد التلقائي من صفحة الاشتراك.`
+      : null;
     if (await notifyOwner(pool, office, {
       kind: 'sub_reminder',
-      title: `${what} ينتهي ${label}`,
-      body: `${what} في ${office.name} ينتهي ${label}. ${office.status === 'trial' ? 'اشترك' : 'جدّد'} من صفحة الاشتراك حتى لا يتوقف الحساب.`,
+      title: autoText ? `${what} يتجدد تلقائياً ${label}` : `${what} ينتهي ${label}`,
+      body: autoText || `${what} في ${office.name} ينتهي ${label}. ${office.status === 'trial' ? 'اشترك' : 'جدّد'} من صفحة الاشتراك حتى لا يتوقف الحساب.`,
       dedupeKey: `sub_remind:o${office.id}:${riyadhDate(new Date(endsAt))}:${threshold}`,
       urgent: threshold === 1,
       now,

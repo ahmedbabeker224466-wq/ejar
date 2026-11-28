@@ -241,7 +241,7 @@ test('moyasar fetchPayment: basic auth with the secret key, only the fields we u
   });
   try {
     const ok = await moyasar.fetchPayment('a1b2c3d4-0000-4000-8000-000000000001', env);
-    assert.deepEqual(ok, { ok: true, payment: { id: 'a1b2c3d4-0000-4000-8000-000000000001', status: 'paid', amount: 11385, currency: 'SAR', orderId: '42', last4: '1111' } });
+    assert.deepEqual(ok, { ok: true, payment: { id: 'a1b2c3d4-0000-4000-8000-000000000001', status: 'paid', amount: 11385, currency: 'SAR', orderId: '42', last4: '1111', token: null, brand: 'visa' } });
     assert.equal(calls.length, 1);
     assert.equal(calls[0].method, 'GET');
     assert.match(calls[0].url, /^https:\/\/api\.moyasar\.com\/v1\/payments\/a1b2c3d4/);

@@ -30,6 +30,7 @@ const KIND_LABELS = {
   sub_reminder: 'قرب انتهاء الاشتراك',
   sub_expired: 'انتهاء الاشتراك',
   sub_suspended: 'إيقاف الحساب',
+  sub_renew_failed: 'تعذّر التجديد التلقائي',
   billing_paid: 'تأكيد دفع الاشتراك',
   billing_transfer: 'قرار الحوالة البنكية',
   billing_alert: 'تنبيه مالي',

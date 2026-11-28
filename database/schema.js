@@ -725,6 +725,8 @@ const TABLES = [
     'expires_at DATETIME NOT NULL',
     'paid_at DATETIME NULL',
     `invoice_id ${REF} NULL`,
+    'auto_renew TINYINT(1) NOT NULL DEFAULT 0', // card order: save the card for automatic renewal; renewal order: charged from the saved card
+    "origin ENUM('office','auto_renew') NOT NULL DEFAULT 'office'",
     'KEY idx_orders_office_status (office_id, status)',
     'KEY idx_orders_status_expires (status, expires_at)',
     fk('orders', 'office_id', 'offices', 'CASCADE'),
@@ -1335,6 +1337,8 @@ const COLUMN_ADDITIONS = [
   // The ad licence number became optional; publishing without one records the office's declaration (Nov 2026).
   { table: 'listings', column: 'ad_ack_at', definition: 'DATETIME NULL AFTER ad_license_number' },
   { table: 'listings', column: 'previous_price', definition: 'DECIMAL(12,2) NULL AFTER price' },
+  { table: 'orders', column: 'auto_renew', definition: 'TINYINT(1) NOT NULL DEFAULT 0 AFTER invoice_id' },
+  { table: 'orders', column: 'origin', definition: "ENUM('office','auto_renew') NOT NULL DEFAULT 'office' AFTER auto_renew" },
 ];
 
 // ENUM values added after a table first shipped: MODIFY COLUMN runs only when

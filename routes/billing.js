@@ -26,6 +26,8 @@ const platformSettings = require('../services/platformSettings');
 const images = require('../services/images');
 const money = require('../services/money');
 const officialPricing = require('../services/officialPricing');
+const savedCard = require('../services/savedCard');
+const { createAudit } = require('../services/audit');
 const logger = require('../utils/logger');
 const { riyadhDate } = require('../services/contractDates');
 const { requirePerm } = require('../middleware/permissions');
@@ -50,6 +52,9 @@ const NOTICES = {
   suspicious: ['warning', 'وصلت دفعة لا تطابق الطلب. لم نفعّل الباقة وسنراجعها مع الدعم.'],
   transfer: ['success', 'استلمنا مرجع الحوالة. سنراجعها ونفعّل باقتك فور التأكيد.'],
   free: ['success', 'تم تفعيل باقتك.'],
+  auto_on: ['success', 'تم تشغيل التجديد التلقائي.'],
+  auto_off: ['success', 'تم إيقاف التجديد التلقائي. سنذكّرك قبل انتهاء الاشتراك لتجدد بنفسك.'],
+  card_removed: ['success', 'تم حذف البطاقة المحفوظة وإيقاف التجديد التلقائي.'],
 };
 
 const siteUrl = (req) => (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
@@ -98,6 +103,7 @@ async function renderIndex(req, res, extra = {}) {
     invoices: await invoices.listForOffice(db.pool, officeId),
     transfers: await orders.pendingTransfersFor(db.pool, officeId),
     online: moyasar.config().enabled,
+    card: await savedCard.summary(db.pool, officeId),
     suspendedByAdmin: await subscriptions.isAdminSuspended(db.pool, officeId),
     support: await platformSettings.support(),
     notice,
@@ -180,7 +186,7 @@ office.post('/office/billing/orders', billingGuard, orderLimit, wrap(async (req,
     return renderCheckout(req, res, { plan, interval, promoCode, error: 'الدفع الإلكتروني غير مفعّل. اختر الحوالة البنكية.', status: 422 });
   }
   const result = await orders.createOrder(db.pool, {
-    officeId: req.office.id, userId: req.user.id, planId: plan.id, interval, method, promoCode,
+    officeId: req.office.id, userId: req.user.id, planId: plan.id, interval, method, promoCode, autoRenew: req.body.auto_renew === '1',
   });
   if (!result.ok) return renderCheckout(req, res, { plan, interval, promoCode: result.error === 'promo' ? '' : promoCode, error: result.message, status: 422 });
   const { order } = result;
@@ -189,6 +195,29 @@ office.post('/office/billing/orders', billingGuard, orderLimit, wrap(async (req,
     return res.redirect('/office/billing?notice=free');
   }
   return res.redirect(`/office/billing/orders/${order.id}/${method === 'moyasar' ? 'pay' : 'transfer'}`);
+}));
+
+// ------------------------------------------------------------ automatic renewal and the saved card
+
+const cardLimit = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 10,
+  keyFor: (req) => `billing-card:${req.user.id}`,
+  onLimit: (req, res) => res.status(429).render('errors/403', { title: 'محاولات كثيرة', heading: 'محاولات كثيرة', message: 'حاولت مرات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.' }),
+});
+
+office.post('/office/billing/auto-renew', billingGuard, cardLimit, wrap(async (req, res) => {
+  const on = req.body.on === '1';
+  const now = await savedCard.setAutoRenew(db.pool, req.office.id, on);
+  await createAudit(db.pool).log(req.user.id, req.office.id, 'billing.auto_renew_setting', 'office', req.office.id, null, { on: now }, req.ip);
+  return res.redirect(`/office/billing?notice=${now ? 'auto_on' : 'auto_off'}#auto-renew`);
+}));
+
+office.post('/office/billing/card/delete', billingGuard, cardLimit, wrap(async (req, res) => {
+  const token = await savedCard.remove(db.pool, req.office.id);
+  if (token) await moyasar.deleteToken(token).catch(() => null);
+  await createAudit(db.pool).log(req.user.id, req.office.id, 'billing.card_remove', 'office', req.office.id, null, { removed: Boolean(token) }, req.ip);
+  return res.redirect('/office/billing?notice=card_removed#auto-renew');
 }));
 
 // ------------------------------------------------------------ pay by card (Moyasar hosted form)
