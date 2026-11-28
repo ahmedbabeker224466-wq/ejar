@@ -718,12 +718,8 @@ body.office-body .cform legend { display: flex; align-items: center; gap: 8px; }
 body.office-body .cform__side { display: grid; gap: 12px; align-content: start; }
 body.office-body .cform__side-title { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; }
 body.office-body .cform__side .preview { margin: 0; }
-body.office-body .cform__side .button-row { flex-direction: column; align-items: stretch; }
-@media (min-width: 1100px) {
-  body.office-body .form-card--wide:has(.cform) { max-width: 1180px; }
-  body.office-body .cform { grid-template-columns: minmax(0, 1fr) 360px; }
-  body.office-body .cform__side { position: sticky; top: 84px; }
-}
+body.office-body .cform__side { padding-top: 18px; border-top: 1px solid var(--ui-line); }
+
 body.office-body .empty-note { display: grid; gap: 10px; justify-items: start; padding: 14px; border: 1px dashed var(--ui-line, #d5dbe5); border-radius: 12px; background: #f8fafc; margin-top: 8px; }
 body.office-body .empty-note p { margin: 0; }
 
