@@ -108,12 +108,19 @@
       <% if (!total) { %>
         <p class="empty-state"><%= __("لا توجد دفعات مسجلة لهذا العقد.") %></p>
       <% } %>
+      <% if (total) { const mNames = lang === 'en' ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']; %>
+        <ol class="pay-tiles" aria-label="<%= __("الدفعات حسب الشهر") %>">
+          <% view.upcoming.forEach(function (p) { const st = next && p.id === next.id && p.shownStatus !== 'late' ? 'next' : p.shownStatus; %>
+            <li><span class="pay-tile pay-tile--<%= st %>"><b><%= mNames[Number(String(p.due_date).slice(5, 7)) - 1] %></b><span><%= __(st === 'next' ? __('التالية') : paymentLabels[p.shownStatus]) %></span></span></li>
+          <% }) %>
+        </ol>
+      <% } %>
       <% if (open.length) { %>
         <ul class="payments pt-payments">
           <% open.forEach(function (p) { const i = view.upcoming.indexOf(p); %>
             <li class="payment pt-pay pt-pay--<%= __(p.shownStatus) %>">
               <%- include('_payment', { p: p, index: i, paymentLabels: paymentLabels }) %>
-              <% if (['due', 'late'].includes(p.status) && (!next || p.id !== next.id)) { %>
+              <% if (p.shownStatus === 'late' && (!next || p.id !== next.id)) { %>
                 <form method="post" action="/tenant/contracts/<%= __(c.id) %>/payments/<%= __(p.id) %>/report">
                   <button type="submit" class="btn btn--secondary btn--small"><%= __("دفعت هذه الدفعة") %></button>
                 </form>

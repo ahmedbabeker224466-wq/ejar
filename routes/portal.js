@@ -249,9 +249,14 @@ async function renderLandlordContract(req, res, { status = 200, errors = {}, val
   const day = today();
   const view = await portal.landlordContract(db.pool, req.links, parseId(req.params.id), day);
   if (!view) return notFound(res);
+  const engine = require('../services/contractEngine');
+  const pos = (d) => engine.termProgress(view.contract, d);
+  const lateHalalas = view.payments.filter((p) => p.shownStatus === 'late').reduce((n, p) => n + (p.remainingHalalas || 0), 0);
   return res.status(status).render('portal/landlord-contract', {
     title: view.contract.unit_label ? `عقد ${view.contract.unit_label}` : 'عقد',
     ...view,
+    track: { today: pos(day), rentChange: pos(view.described.rentChangeDeadline), notice: pos(view.described.noticeDeadline), months: engine.termMonths(view.contract.start_date, view.contract.end_date) },
+    lateHalalas,
     today: day,
     message: DONE[req.query.done] || null,
     errors,

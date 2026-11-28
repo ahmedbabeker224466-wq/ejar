@@ -2,28 +2,36 @@
 <p class="back-link"><a href="/landlord"><svg class="back-link__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg><%= __("صفحة المالك") %></a></p>
 <% if (message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>
 
-<section class="card detail-card">
-  <div class="page-head">
-    <h1><%= __(contract.unit_label || __('وحدة')) %></h1>
-    <span class="badge badge--stage-<%= __(described.stage) %>"><%= __(stageLabels[described.stage]) %></span>
+<% const m0 = (v) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
+   const paidSum = payments.reduce(function (n, p) { return n + (p.paidHalalas || 0); }, 0); %>
+<section class="card detail-card ct-head">
+  <div class="ct-head__top">
+    <div class="ct-head__title">
+      <div class="ct-head__line"><h1><%= __(contract.unit_label || __('وحدة')) %></h1><span class="badge badge--stage-<%= __(described.stage) %>"><%= __(stageLabels[described.stage]) %></span></div>
+      <p class="ct-head__sub"><span><%= __("المكتب") %>: <%= __(link.office_name) %></span><% if (contract.building_name) { %><span><%= __("المبنى") %>: <%= __(contract.building_name) %></span><% } %></p>
+    </div>
+    <div class="ct-head__actions"><a class="btn btn--primary" href="#decision"><%= __("قرارك بشأن التجديد") %></a></div>
   </div>
-  <dl class="details">
-    <dt><%= __("المكتب") %></dt><dd><%= __(link.office_name) %></dd>
-    <% if (contract.building_name) { %><dt><%= __("المبنى") %></dt><dd><%= __(contract.building_name) %></dd><% } %>
-    <dt><%= __("البداية") %></dt><dd><span dir="ltr"><%= __(contract.start_date) %></span> <span class="muted nowrap">(<%= __(described.hijri.start) %> <%= __("تقريبي)") %></span></dd>
-    <dt><%= __("النهاية") %></dt><dd><span dir="ltr"><%= __(contract.end_date) %></span> <span class="muted nowrap">(<%= __(described.hijri.end) %> <%= __("تقريبي)") %></span></dd>
-    <dt><%= __("الإيجار السنوي") %></dt><dd><%= __(Number(contract.annual_rent).toLocaleString('en-US', { minimumFractionDigits: 2 })) %> <%= __("ريال") %></dd>
-    <dt><%= __("طريقة الدفع") %></dt><dd><%= __(frequencyLabels[contract.payment_frequency] || '—') %></dd>
-  </dl>
+  <ul class="ct-facts">
+    <li><span><%= __("الإيجار السنوي") %></span><strong><%= __(Number(contract.annual_rent).toLocaleString('en-US', { minimumFractionDigits: 2 })) %> <small><%= __("ريال") %></small></strong></li>
+    <li><span><%= __("طريقة الدفع") %></span><strong><%= __(frequencyLabels[contract.payment_frequency] || '—') %></strong></li>
+    <li class="is-good"><span><%= __("المدفوع") %></span><strong><%= __(fmt(paidSum).replace(/\.00$/, '')) %> <small><%= __("ريال") %></small></strong></li>
+    <% if (lateHalalas > 0) { %><li class="is-bad"><span><%= __("متأخر الآن") %></span><strong><%= __(fmt(lateHalalas).replace(/\.00$/, '')) %> <small><%= __("ريال") %></small></strong></li><% } %>
+  </ul>
   <% if (described.notStarted) { %><p class="muted"><%= __("لم يبدأ العقد بعد.") %></p><% } %>
 </section>
 
-<section class="card detail-card">
-  <h2><%= __("المواعيد") %></h2>
-  <ul class="deadlines">
-    <li><span><%= __("آخر موعد لقرار التجديد") %></span><strong dir="ltr"><%= __(described.noticeDeadline) %></strong><span class="muted"><%= __(described.live ? (described.daysToNotice >= 0 ? `باقي ${described.daysToNotice} يوم` : `فات منذ ${-described.daysToNotice} يوم`) : '') %></span></li>
-    <li><span><%= __("آخر موعد لطلب تغيير الإيجار") %></span><strong dir="ltr"><%= __(described.rentChangeDeadline) %></strong><span class="muted"><%= __(described.live ? (described.daysToRentChange >= 0 ? `باقي ${described.daysToRentChange} يوم` : `فات منذ ${-described.daysToRentChange} يوم`) : '') %></span></li>
-    <li><span><%= __("نهاية العقد") %></span><strong dir="ltr"><%= __(contract.end_date) %></strong><span class="muted"><%= __(described.daysToEnd >= 0 ? `باقي ${described.daysToEnd} يوم` : __('انتهى')) %></span></li>
+<section class="card detail-card ct-track">
+  <div class="ct-track__head"><h2><%= __("مسار العقد") %></h2><% if (track.months) { %><span class="muted"><%= __(lang === 'en' ? `${track.months}-month term` : `مدة العقد ${track.months} شهراً`) %></span><% } %></div>
+  <div class="ct-track__bar" role="img" aria-label="<%= __("موضع اليوم بين بداية العقد ونهايته") %>">
+    <span class="ct-track__fill pct-w-<%= track.today %>"></span>
+    <% if (described.live) { %><span class="ct-mark ct-mark--rent pos-<%= track.rentChange %>"></span><span class="ct-mark ct-mark--notice pos-<%= track.notice %>"></span><span class="ct-mark ct-mark--today pos-<%= track.today %>"></span><% } %>
+  </div>
+  <div class="ct-track__ends"><span><%= __("البداية") %> <b dir="ltr"><%= __(contract.start_date) %></b> <small class="nowrap">(<%= __(described.hijri.start) %> <%= __("تقريبي)") %></small></span><span><%= __("النهاية") %> <b dir="ltr"><%= __(contract.end_date) %></b> <small class="nowrap">(<%= __(described.hijri.end) %> <%= __("تقريبي)") %></small></span></div>
+  <ul class="deadlines ct-deadlines">
+    <li><span><i class="ct-dot ct-mark--notice"></i><%= __("آخر موعد لقرار التجديد") %></span><strong dir="ltr"><%= __(described.noticeDeadline) %></strong><span class="muted"><%= __(described.live ? (described.daysToNotice >= 0 ? `باقي ${described.daysToNotice} يوم` : `فات منذ ${-described.daysToNotice} يوم`) : '') %></span></li>
+    <li><span><i class="ct-dot ct-mark--rent"></i><%= __("آخر موعد لطلب تغيير الإيجار") %></span><strong dir="ltr"><%= __(described.rentChangeDeadline) %></strong><span class="muted"><%= __(described.live ? (described.daysToRentChange >= 0 ? `باقي ${described.daysToRentChange} يوم` : `فات منذ ${-described.daysToRentChange} يوم`) : '') %></span></li>
+    <li><span><i class="ct-dot"></i><%= __("نهاية العقد") %></span><strong dir="ltr"><%= __(contract.end_date) %></strong><span class="muted"><%= __(described.daysToEnd >= 0 ? `باقي ${described.daysToEnd} يوم` : __('انتهى')) %></span></li>
   </ul>
   <% if (described.policy.reason === 'riyadh_freeze') { %>
     <p class="flash flash--warning"><%= __("الإيجار مجمّد في الرياض حتى") %> <span dir="ltr"><%= __(described.policy.freezeUntil) %></span>: <%= __("لا يمكن رفع الإيجار عند التجديد، ويمكن فقط تخفيضه.") %></p>
@@ -40,21 +48,20 @@
   <% } %>
   <% if (described.live) { %>
     <form method="post" action="/landlord/contracts/<%= __(contract.id) %>/decision" novalidate>
-      <div class="field">
-        <label for="decision"><%= __("القرار") %></label>
-        <select id="decision" name="decision" class="select" <%= __(errors.decision ? 'aria-invalid=true' : '') %>>
-          <option value=""><%= __("اختر") %></option>
-          <% Object.entries(decisionLabels).forEach(function ([key, label]) { %><option value="<%= __(key) %>" <%= __(values.decision === key ? 'selected' : '') %>><%= __(label) %></option><% }) %>
-        </select>
-        <% if (errors.decision) { %><p class="field-error"><%= __(errors.decision) %></p><% } %>
-      </div>
+      <fieldset class="dc-choices">
+        <legend class="visually-hidden"><%= __("القرار") %></legend>
+        <% Object.entries(decisionLabels).forEach(function ([key, label]) { %>
+          <label class="dc-choice dc-choice--<%= key %>"><input type="radio" name="decision" value="<%= __(key) %>" <%= __(values.decision === key ? 'checked' : '') %>><span><%= __(label) %></span></label>
+        <% }) %>
+      </fieldset>
+      <% if (errors.decision) { %><p class="field-error"><%= __(errors.decision) %></p><% } %>
       <div class="field">
         <label for="note"><%= __("ملاحظة للمكتب (اختياري)") %></label>
-        <textarea id="note" name="note" class="textarea" maxlength="<%= __(noteMax) %>" rows="3" <%= __(errors.note ? 'aria-invalid=true' : '') %>><%= __(values.note) %></textarea>
+        <textarea id="note" name="note" class="textarea" maxlength="<%= __(noteMax) %>" rows="2" <%= __(errors.note ? 'aria-invalid=true' : '') %>><%= __(values.note) %></textarea>
         <p class="field-hint"><%= __("حتى") %> <%= __(noteMax) %> <%= __("حرفاً. لا تكتب أرقام هوية أو حسابات.") %></p>
         <% if (errors.note) { %><p class="field-error"><%= __(errors.note) %></p><% } %>
       </div>
-      <button type="submit" class="btn btn--primary btn--block"><%= __("حفظ القرار") %></button>
+      <button type="submit" class="btn btn--primary"><%= __("حفظ القرار") %></button>
     </form>
   <% } %>
 </section>
@@ -62,25 +69,32 @@
 <section class="card detail-card" id="payments">
   <div class="page-head">
     <h2><%= __("الدفعات") %> (<%= __(payments.length) %>)</h2>
-    <div class="button-row"><a href="/landlord/contracts/<%= __(contract.id) %>/calendar.ics" class="btn btn--secondary btn--small"><%= __("أضف المواعيد لتقويمك") %></a><a href="/landlord/contracts/<%= __(contract.id) %>/receipt" class="btn btn--secondary btn--small"><%= __("كشف قابل للطباعة") %></a></div>
+    <div class="button-row pay-head-tools"><a href="/landlord/contracts/<%= __(contract.id) %>/calendar.ics" class="btn btn--secondary btn--small"><%= __("أضف المواعيد لتقويمك") %></a><a href="/landlord/contracts/<%= __(contract.id) %>/receipt" class="btn btn--secondary btn--small"><%= __("كشف قابل للطباعة") %></a></div>
   </div>
   <% if (payments.length) { %>
+    <% const mNames = lang === 'en' ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+       const nextOpen = payments.find(function (q) { return ['due', 'tenant_reported'].includes(q.shownStatus); }); %>
+    <ol class="pay-tiles" aria-label="<%= __("الدفعات حسب الشهر") %>">
+      <% payments.forEach(function (p) { const st = p.partial ? 'partial' : (nextOpen && p.id === nextOpen.id ? 'next' : p.shownStatus); %>
+        <li><a class="pay-tile pay-tile--<%= st %>" href="#pay-<%= p.id %>"><b><%= mNames[Number(String(p.due_date).slice(5, 7)) - 1] %></b><span><%= __(st === 'next' ? __('التالية') : st === 'partial' ? __('جزئية') : paymentLabels[p.shownStatus]) %></span></a></li>
+      <% }) %>
+    </ol>
+    <% const paidRows = payments.filter(function (p) { return p.shownStatus === 'paid'; }); %>
     <ul class="payments">
-      <% payments.forEach(function (p, i) { %>
-        <li class="payment">
-          <%- include('_payment', { p: p, index: i, paymentLabels: paymentLabels }) %>
-          <%- include('../partials/payment-entries', { p: p, base: `/landlord/contracts/${contract.id}/payments/${p.id}`, canRecord: true, undoable: undoable, fmt: fmt, methods: entryMethods, roleLabels: entryRoleLabels, today: today }) %>
-          <% if (p.status === 'tenant_reported') { %>
-            <p class="muted"><%= __("أبلغ المستأجر أنه دفع. هل وصلك المبلغ؟") %></p>
-            <% if (p.report_receipt) { %><p><a class="btn btn--ghost btn--small" href="/landlord/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/report-receipt" target="_blank" rel="noopener"><%= __("عرض صورة الإيصال") %></a></p><% } %>
-            <div class="button-row">
-              <form method="post" action="/landlord/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/confirm"><button type="submit" class="btn btn--primary"><%= __("نعم، وصلني") %></button></form>
-              <form method="post" action="/landlord/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>/reject"><button type="submit" class="btn btn--secondary"><%= __("لم يصلني") %></button></form>
-            </div>
-          <% } %>
-        </li>
+      <% payments.forEach(function (p, i) { if (p.shownStatus === 'paid') return; %>
+        <%- include('_ll-pay', { p: p, i: i, contract: contract, paymentLabels: paymentLabels, undoable: undoable, fmt: fmt, entryMethods: entryMethods, entryRoleLabels: entryRoleLabels, today: today, canRecord: p.shownStatus === 'late' || (nextOpen && p.id === nextOpen.id) }) %>
       <% }) %>
     </ul>
+    <% if (paidRows.length) { %>
+      <details class="pt-done">
+        <summary><%= __("الدفعات المدفوعة") %> (<%= __(paidRows.length) %>)</summary>
+        <ul class="payments">
+          <% payments.forEach(function (p, i) { if (p.shownStatus !== 'paid') return; %>
+            <%- include('_ll-pay', { p: p, i: i, contract: contract, paymentLabels: paymentLabels, undoable: undoable, fmt: fmt, entryMethods: entryMethods, entryRoleLabels: entryRoleLabels, today: today, canRecord: p.shownStatus === 'late' || (nextOpen && p.id === nextOpen.id) }) %>
+          <% }) %>
+        </ul>
+      </details>
+    <% } %>
   <% } else { %>
     <p class="empty-state"><%= __("لا توجد دفعات لهذا العقد.") %></p>
   <% } %>

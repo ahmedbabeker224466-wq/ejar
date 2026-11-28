@@ -1133,3 +1133,72 @@ body.office-body .gd-steps li { display: flex; gap: 10px; align-items: flex-star
 body.office-body .gd-steps p { margin: 0; line-height: 1.7; }
 body.office-body .gd-n { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #ea580c; color: #fff; font-weight: 700; font-size: .85rem; margin-top: 2px; }
 body.office-body .gd-top { margin-top: 12px; }
+
+/* ---- landlord and tenant areas ---- */
+body.office-body .dc-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; padding: 0; border: 0; }
+body.office-body .dc-choice { position: relative; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 10px 14px; border: 1.5px solid var(--ui-line); border-radius: 12px; background: #fff; font-weight: 700; cursor: pointer; text-align: center; }
+body.office-body .dc-choice input { position: absolute; opacity: 0; pointer-events: none; }
+body.office-body .dc-choice:has(input:checked) { border-color: var(--ui-blue); background: #eaf1ff; color: var(--ui-blue); }
+body.office-body .dc-choice--renew:has(input:checked) { border-color: #16803c; background: #e8f7ee; color: #126b35; }
+body.office-body .dc-choice--not_renew:has(input:checked) { border-color: #c0362c; background: #fdeeec; color: #a12b22; }
+body.office-body .dc-choice:has(input:focus-visible) { box-shadow: var(--ui-ring); }
+body.office-body .ct-deadlines { margin-top: 16px; }
+body.office-body .ct-dot { display: inline-block; width: 10px; height: 10px; margin-inline-end: 8px; border-radius: 50%; background: #98a1b2; vertical-align: middle; }
+body.office-body .ct-dot.ct-mark--notice { background: #c0362c; }
+body.office-body .ct-dot.ct-mark--rent { background: #d98200; }
+body.office-body span.pay-tile { display: grid; gap: 2px; justify-items: center; padding: 10px 6px; border-radius: 12px; border: 1px solid transparent; background: #f4f5f8; color: #667085; text-align: center; }
+body.office-body span.pay-tile b { font-size: .88rem; }
+body.office-body span.pay-tile span { font-size: .74rem; }
+body.office-body span.pay-tile--paid { background: #e8f7ee; color: #126b35; }
+body.office-body span.pay-tile--late { background: #fdeeec; color: #a12b22; }
+body.office-body span.pay-tile--next { background: #eaf1ff; color: var(--ui-blue); border-color: #c9d8f8; }
+body.office-body span.pay-tile--tenant_reported { background: #fff6ea; color: #8a4b00; }
+/* tenant hero: plain navy, no gradient or decoration */
+.portal-body .pt-hero { background: #0f1d45; box-shadow: none; }
+.portal-body .pt-hero::after { display: none; }
+.portal-body .pt-hero .pt-bar__fill { background: #7fb2ff; }
+.portal-body .pt-pay, .portal-body .pt-pay--late, .portal-body .pt-pay--tenant_reported, .portal-body .pt-pay--due { border-inline-start: 0; padding-inline-start: 0; }
+.portal-body .pt-intent { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.portal-body .pt-intent .btn { min-height: 42px; justify-content: center; }
+.portal-body .pt-action { border-inline-start: 0; }
+
+/* ---- landlord and tenant areas: phone first (iPhone SE 320 up to Pro Max 430) ---- */
+@media (max-width: 760px) {
+  /* iOS zooms into fields under 16px; keep them at 16px */
+  body.office-body .input, body.office-body .select, body.office-body .textarea { font-size: 16px; }
+  body.portal-body .ct-facts { grid-template-columns: 1fr 1fr; gap: 8px; }
+  body.portal-body .ct-facts li { padding: 10px 12px; }
+  body.portal-body .ct-facts strong { font-size: 1.05rem; }
+  body.portal-body .ct-head__actions, body.portal-body .ct-head__actions .btn { width: 100%; justify-content: center; }
+  body.portal-body .pay-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  body.portal-body .pay-tile, body.portal-body span.pay-tile { padding: 8px 2px; }
+  body.portal-body .pay-tile b { font-size: .8rem; }
+  body.portal-body .pay-tile span { font-size: .68rem; }
+  body.portal-body .pay-head-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  body.portal-body .pay-head-tools .btn { justify-content: center; text-align: center; min-height: 44px; }
+  body.portal-body .dc-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  body.portal-body .dc-choice { min-height: 56px; padding: 8px 4px; font-size: .9rem; }
+  body.portal-body .dc-choice + .dc-choice { margin: 0; }
+  /* landlord contracts table as compact two-column cards */
+  body.portal-body .dtable tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; row-gap: 6px; padding: 14px; }
+  body.portal-body .dtable td { width: auto; }
+  body.portal-body .dtable td.dtable__main, body.portal-body .dtable td.dtable__actions { grid-column: 1 / -1; }
+  body.portal-body .dtable td[data-label]:not(.dtable__main)::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: .74rem; }
+  body.portal-body .dtable td.nowrap { white-space: normal; }
+  body.portal-body .dtable .dtable__sub { display: block; font-size: .76rem; }
+  body.portal-body .dtable__main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 8px !important; border-bottom: 1px solid var(--ui-line) !important; }
+  body.portal-body .dtable__main .dtable__link { font-size: 1.05rem; }
+  body.portal-body .dtable__main .dtable__sub { display: inline; }
+  body.portal-body .dtable__actions .btn { min-height: 44px; }
+  /* room above the bottom bar on every iPhone */
+  body.portal-body main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 360px) {
+  body.portal-body .ct-facts strong { font-size: .95rem; }
+  body.portal-body .dc-choice { font-size: .82rem; }
+}
+@media (max-width: 760px) {
+  body.portal-body .dtable td.dtable__actions { display: flex; }
+  body.portal-body .dtable td.dtable__actions .btn { flex: 1; justify-content: center; }
+  body.portal-body .pt-chip { white-space: nowrap; display: inline-block; margin-block: 2px; }
+}

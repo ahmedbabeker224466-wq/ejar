@@ -43,3 +43,17 @@
     });
   });
 })();
+
+// A link to an anchor inside a closed <details> opens that <details> first.
+(function () {
+  function reveal() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    var el = id && document.getElementById(id);
+    if (!el) return;
+    var d = el.closest('details');
+    while (d) { d.open = true; d = d.parentElement && d.parentElement.closest('details'); }
+    el.scrollIntoView({ block: 'start' });
+  }
+  window.addEventListener('hashchange', reveal);
+  document.addEventListener('DOMContentLoaded', reveal);
+})();

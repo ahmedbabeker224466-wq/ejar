@@ -539,7 +539,7 @@ test('landlord decision note is saved with a timestamp and shown to the office',
 
   await http.request(`/landlord/contracts/${contractId}/decision`, { method: 'POST', cookie: l.cookie, form: { decision: 'not_renew' } });
   const again = await http.request('/landlord', { cookie: l.cookie });
-  assert.match(again.text, /قرارك: لن يجدد/);
+  assert.match(again.text, /data-label="قرارك">لن يجدد/);
 });
 
 test('landlord needs-action list: undecided near deadlines and reported payments, most urgent first', { skip }, async () => {

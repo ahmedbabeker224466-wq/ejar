@@ -56,20 +56,25 @@
         </button>
         <div class="office-top__title">
           <a href="<%= base %>" class="office-top__name"><%= __(areaTitle) %></a>
-          <div class="office-top__user">
-            <% if (who) { %><span class="office-top__user-name" dir="auto"><%= who %></span><% } %>
-            <span class="badge badge--role"><%= __(currentArea === 'landlord' ? 'مالك' : 'مستأجر') %></span>
-          </div>
         </div>
         <div class="office-top__actions">
           <%- include('../partials/lang-switch') %>
           <%- include('../partials/bell', { bellHref: '/notifications?as=' + (locals.currentArea || 'landlord') }) %>
+          <% const named = me.name && String(me.name).trim(); %>
+          <a class="office-top__user" href="/settings/notifications?as=<%= currentArea %>#profile" title="<%= __("اسمك في المنصة") %>">
+            <span class="office-top__avatar" aria-hidden="true"><% if (named) { %><%= String(me.name).trim().charAt(0) %><% } else { %><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><% } %></span>
+            <span class="office-top__who"><span class="office-top__user-name" dir="auto"><%= named ? String(me.name).trim() : __('اكتب اسمك') %></span><span class="office-top__role"><%= __(currentArea === 'landlord' ? 'مالك' : 'مستأجر') %></span></span>
+          </a>
         </div>
       </header>
-      <main class="office-main">
+      <main class="office-main" id="main-top">
         <%- include('../partials/flash') %>
         <%- body %>
       </main>
+      <nav class="mbar" aria-label="<%= __("اختصارات") %>">
+        <% items.slice(0, 3).forEach(function (it) { %><a href="<%= it[1] %>" class="mbar__item<%= isHere(it[1]) ? ' is-on' : '' %>"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><%- icons[it[0]] %></svg><span><%= __(it[2]) %></span></a><% }) %>
+        <button type="button" class="mbar__item" data-open-menu><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span><%= __("المزيد") %></span></button>
+      </nav>
     </div>
   </div>
 </body>
