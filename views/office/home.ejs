@@ -89,6 +89,75 @@
   <% } %>
 </section>
 
+<% if (money) {
+  const monthNames = lang === 'en' ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const mName = (ym) => monthNames[Number(ym.slice(5, 7)) - 1];
+  const sarH = (h) => (Number(h) / 100).toLocaleString('en-US', { maximumFractionDigits: 0 });
+%>
+<div class="dh-money">
+  <section class="dh-panel" aria-labelledby="dh-coll">
+    <div class="dh-panel__head">
+      <div>
+        <h2 id="dh-coll"><%= __("التحصيل") %></h2>
+        <p><%= __("المحصّل مقابل المستحق، بالريال") %></p>
+      </div>
+      <% if (can('reports')) { %><a href="/office/reports" class="btn btn--secondary btn--small"><%= __("التقارير") %></a><% } %>
+    </div>
+    <div class="dh-panel__body">
+      <div class="dh-coll">
+        <div class="dh-coll__now">
+          <p class="dh-coll__label"><%= __("هذا الشهر") %></p>
+          <p class="dh-coll__value"><strong><%= __(sarH(money.current.collected)) %></strong> <span><%= __("من") %> <%= __(sarH(money.current.expected)) %></span></p>
+          <div class="dh-meter" aria-hidden="true"><span class="pct-w-<%= money.current.percent === null ? 0 : money.current.percent %>"></span></div>
+          <p class="dh-coll__pct"><%= money.current.percent === null ? __('لا توجد دفعات مستحقة هذا الشهر') : `${money.current.percent}% ${lang === 'en' ? 'collected' : 'محصّل'}` %></p>
+        </div>
+        <div class="dh-bars" role="img" aria-label="<%= __("التحصيل في آخر 6 أشهر") %>">
+          <% money.months.forEach(function (m) { %>
+            <div class="dh-bars__col" title="<%= mName(m.month) %>: <%= sarH(m.collected) %> / <%= sarH(m.expected) %>">
+              <div class="dh-bars__pair">
+                <span class="dh-bars__exp pct-h-<%= m.expectedPct %>"></span>
+                <span class="dh-bars__got pct-h-<%= m.collectedPct %>"></span>
+              </div>
+              <span class="dh-bars__m"><%= mName(m.month) %></span>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+      <ul class="dh-key">
+        <li><i class="is-got"></i><%= __("المحصّل") %></li>
+        <li><i class="is-exp"></i><%= __("المستحق") %></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="dh-panel" aria-labelledby="dh-up">
+    <div class="dh-panel__head">
+      <div>
+        <h2 id="dh-up"><%= __("الدفعات القادمة") %></h2>
+        <p><%= __("خلال 30 يوماً") %>: <%= __(upcoming.count) %> · <%= __(sarH(upcoming.total)) %> <%= __("ريال") %></p>
+      </div>
+      <a href="/office/payments" class="btn btn--secondary btn--small"><%= __("كل الدفعات") %></a>
+    </div>
+    <% if (upcoming.rows.length) { %>
+      <ul class="dh-cal">
+        <% upcoming.rows.forEach(function (p) { const d = p.due; %>
+          <li class="dh-row">
+            <span class="dh-date"><b><%= Number(d.slice(8, 10)) %></b><small><%= mName(d) %></small></span>
+            <span class="dh-row__main">
+              <a class="dh-row__title dh-row__link" href="/office/contracts/<%= __(p.contract_id) %>#tab-payments"><%= __(p.unit_label || __('وحدة')) %></a>
+              <span class="dh-row__meta"><%= __(p.tenant_label || '') %></span>
+            </span>
+            <strong class="dh-amt"><%= __(sarH(p.remaining)) %> <small><%= __("ريال") %></small></strong>
+          </li>
+        <% }) %>
+      </ul>
+    <% } else { %>
+      <p class="dh-empty"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg><span><%= __("لا توجد دفعات مستحقة خلال 30 يوماً.") %></span></p>
+    <% } %>
+  </section>
+</div>
+<% } %>
+
 <div class="dh-grid">
   <div class="dh-col">
     <section class="dh-panel" aria-labelledby="dh-action">

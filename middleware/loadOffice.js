@@ -20,17 +20,16 @@ const OFFICE_NAV = [
   { key: 'tenants', href: '/office/tenants', label: 'المستأجرون', capability: 'tenants', group: 'العقود والعقارات' },
   { key: 'payments', href: '/office/payments', label: 'الدفعات', capability: 'payments.read', group: 'المال' },
   { key: 'accounting', href: '/office/accounting', label: 'المحاسبة', capability: 'accounting', group: 'المال' },
-  { key: 'maintenance', href: '/office/maintenance', label: 'الصيانة', capability: 'maintenance', group: 'العمل اليومي' },
-  { key: 'vendors', href: '/office/vendors', label: 'فنيو الصيانة', capability: 'maintenance', group: 'العمل اليومي' },
+  { key: 'maintenance', href: '/office/maintenance', label: 'الصيانة', capability: 'maintenance', group: 'العمل اليومي', also: ['/office/vendors'] },
   { key: 'tasks', href: '/office/tasks', label: 'مهام المكتب', capability: 'tasks', group: 'العمل اليومي' },
   { key: 'messages', href: '/office/messages', label: 'الرسائل', capability: 'messages', group: 'العمل اليومي' },
   { key: 'listings', href: '/office/listings', label: 'الإعلانات', capability: 'listings', group: 'التسويق' },
   { key: 'leads', href: '/office/leads', label: 'العملاء المحتملون', capability: 'leads', group: 'التسويق' },
-  { key: 'domain', href: '/office/domain', label: 'ربط الدومين', capability: 'settings.basic', group: 'التسويق' },
   { key: 'reports', href: '/office/reports', label: 'التقارير', capability: 'reports', group: 'المكتب' },
   { key: 'team', href: '/office/team', label: 'الفريق', capability: 'team', group: 'المكتب' },
-  { key: 'audit', href: '/office/audit', label: 'سجل التدقيق', capability: 'audit', group: 'المكتب' },
-  { key: 'settings', href: '/office/settings', label: 'الإعدادات', capability: 'settings.basic', group: 'المكتب' },
+  // Owner's request (Nov 2026): fewer items. Maintenance workers live under الصيانة,
+  // the domain and the audit log under الإعدادات (their pages and routes are unchanged).
+  { key: 'settings', href: '/office/settings', label: 'الإعدادات', capability: 'settings.basic', group: 'المكتب', also: ['/office/domain', '/office/audit'] },
 ];
 
 const ROLE_LABELS = {
@@ -44,7 +43,7 @@ const OPEN_WHEN_LOCKED = ['/office/billing', '/office/settings', '/office/domain
 
 function isCurrent(item, path) {
   if (item.href === '/office') return path === '/office' || path === '/office/';
-  return path === item.href || path.startsWith(`${item.href}/`);
+  return [item.href, ...(item.also || [])].some((href) => path === href || path.startsWith(`${href}/`));
 }
 
 /** The navigation items a role may see, with the current page marked. */

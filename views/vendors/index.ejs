@@ -4,6 +4,7 @@
     <p class="muted"><%= __("الفنيون والشركات الذين يعمل معهم المكتب. يظهر رقم الفني لفريق المكتب فقط.") %></p>
   </div>
 </div>
+<%- include('../partials/office-subnav', { group: 'maintenance', active: '/office/vendors' }) %>
 <% if (message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>
 
 <div class="vd-layout">

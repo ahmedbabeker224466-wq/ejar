@@ -1,0 +1,57 @@
+<div class="page-head">
+  <h1><%= __("نتائج البحث") %></h1>
+</div>
+
+<form class="fbar" method="get" action="/office/search" role="search">
+  <div class="fbar__search">
+    <label for="sq" class="visually-hidden"><%= __("بحث في المكتب") %></label>
+    <input id="sq" name="q" class="input" type="search" maxlength="60" value="<%= __(searchQuery) %>" placeholder="<%= __("بحث: عقد، وحدة، مالك، مستأجر") %>" autofocus>
+  </div>
+  <button type="submit" class="btn btn--primary"><%= __("بحث") %></button>
+</form>
+
+<% if (!q) { %>
+  <section class="card empty-card"><p class="lead"><%= __("اكتب حرفين على الأقل: اسم وحدة، أو اسم مستأجر، أو رقم عقد إيجار، أو اسم مالك أو جواله.") %></p></section>
+<% } else if (!total) { %>
+  <section class="card empty-card"><p class="lead"><%= __("لا توجد نتائج لـ") %> «<%= __(q) %>».</p></section>
+<% } else { %>
+  <% if (contracts.length) { %>
+    <section class="sres">
+      <h2><%= __("العقود") %> <span class="seg__n"><%= __(contracts.length) %></span></h2>
+      <ul class="sres__list">
+        <% contracts.forEach(function (c) { %>
+          <li><a class="sres__row" href="/office/contracts/<%= __(c.id) %>">
+            <span class="sres__main"><strong><%= __(c.unit_label || __('وحدة محذوفة')) %></strong><span><%= __([c.tenant_label, c.contract_number].filter(Boolean).join(' · ')) %></span></span>
+            <span class="badge badge--stage-<%= __(c.status) %>"><%= __(stageLabels[c.status] || c.status) %></span>
+          </a></li>
+        <% }) %>
+      </ul>
+    </section>
+  <% } %>
+  <% if (units.length) { %>
+    <section class="sres">
+      <h2><%= __("الوحدات") %> <span class="seg__n"><%= __(units.length) %></span></h2>
+      <ul class="sres__list">
+        <% units.forEach(function (u) { %>
+          <li><a class="sres__row" href="/office/units/<%= __(u.id) %>">
+            <span class="sres__main"><strong><%= __(u.label) %></strong><span><%= __([u.landlord_label, u.city].filter(Boolean).join(' · ')) %></span></span>
+            <span class="badge badge--unit-<%= __(u.status) %>"><%= __(unitStatusLabels[u.status] || u.status) %></span>
+          </a></li>
+        <% }) %>
+      </ul>
+    </section>
+  <% } %>
+  <% if (landlords.length) { %>
+    <section class="sres">
+      <h2><%= __("الملّاك") %> <span class="seg__n"><%= __(landlords.length) %></span></h2>
+      <ul class="sres__list">
+        <% landlords.forEach(function (l) { %>
+          <li><a class="sres__row" href="/office/landlords/<%= __(l.id) %>">
+            <span class="sres__main"><strong><%= __(l.label) %></strong><span><%= __(l.city || '') %></span></span>
+            <% if (!l.is_active) { %><span class="badge badge--ended"><%= __("موقوف") %></span><% } %>
+          </a></li>
+        <% }) %>
+      </ul>
+    </section>
+  <% } %>
+<% } %>

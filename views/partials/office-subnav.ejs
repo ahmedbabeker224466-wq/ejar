@@ -1,0 +1,13 @@
+<%# Section links under one sidebar item. Locals: group ('maintenance' | 'settings'), active (href). %>
+<%
+  const subnavGroups = {
+    maintenance: [['/office/maintenance', 'طلبات الصيانة', 'maintenance'], ['/office/vendors', 'فنيو الصيانة', 'maintenance']],
+    settings: [['/office/settings', 'الإعدادات العامة', 'settings.basic'], ['/office/settings/reminders', 'التذكيرات والقنوات', 'settings.office'], ['/office/domain', 'ربط الدومين', 'settings.basic'], ['/office/audit', 'سجل التدقيق', 'audit']],
+  };
+  const subnavItems = (subnavGroups[group] || []).filter(function (i) { return typeof can === 'function' && can(i[2]); });
+%>
+<% if (subnavItems.length > 1) { %>
+<nav class="seg seg--sub" aria-label="<%= __("أقسام الصفحة") %>">
+  <% subnavItems.forEach(function (i) { %><a class="seg__item" href="<%= i[0] %>" <%- i[0] === active ? 'aria-current="page"' : '' %>><%= __(i[1]) %></a><% }) %>
+</nav>
+<% } %>

@@ -8,7 +8,7 @@
           <span class="muted"><%= __("مُلغاة:") %> <%= __(e.undo_reason) %></span>
         <% } else if (undoable(e)) { %>
           <details class="payment__edit">
-            <summary><%= __("تراجع عن هذه الدفعة") %></summary>
+            <summary class="btn btn--ghost btn--small"><%= __("تراجع عن هذه الدفعة") %></summary>
             <form method="post" action="<%= __(base) %>/entries/<%= __(e.id) %>/undo">
               <div class="field">
                 <label for="reason-<%= __(e.id) %>"><%= __("سبب التراجع") %></label>
@@ -26,7 +26,7 @@
 <% if (p.partial) { %><p class="muted"><%= __("المدفوع") %> <%= __(fmt(p.paidHalalas)) %> <%= __("من") %> <%= __(fmt(p.totalHalalas)) %> <%= __("ريال، والمتبقي") %> <strong><%= __(fmt(p.remainingHalalas)) %> <%= __("ريال") %></strong>.</p><% } %>
 <% if (canRecord && p.remainingHalalas > 0 && p.status !== 'waived') { %>
   <details class="payment__edit">
-    <summary><%= __("تسجيل دفعة") %></summary>
+    <summary class="btn btn--primary btn--small"><%= __("تسجيل دفعة") %></summary>
     <form method="post" action="<%= __(base) %>/entries">
       <div class="form-grid">
         <div class="field">

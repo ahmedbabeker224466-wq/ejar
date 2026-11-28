@@ -208,6 +208,8 @@ router.get('/office', requirePerm('contracts'), async (req, res, next) => {
     const [channels] = await scopedHome.query('SELECT COUNT(*) AS n FROM channel_settings WHERE office_id = :office_id AND enabled = 1');
     counts.membersTotal = Number(members.n);
     counts.channelsTotal = Number(channels.n);
+    const canMoney = can(req.memberRole, 'payments.read');
+    const officeDashboard = require('../services/officeDashboard');
     return res.render('office/home', {
       title: 'الرئيسية',
       counts,
@@ -215,6 +217,8 @@ router.get('/office', requirePerm('contracts'), async (req, res, next) => {
       pending: await feedback.pendingCounts(db.pool, req.office.id),
       pendingContracts: await feedback.pendingContracts(db.pool, req.office.id, 10),
       sent: await delivery.officeDeliverySummary(db.pool, req.office.id),
+      money: canMoney ? await officeDashboard.money(db.pool, req.office.id, today) : null,
+      upcoming: canMoney ? await officeDashboard.upcoming(db.pool, req.office.id, today) : null,
       kindLabels: KIND_LABELS,
       riyadhTime: (at) => riyadhNow(new Date(at)).slice(0, 16),
       stageLabels: contractsService.STAGE_LABELS,
@@ -244,6 +248,26 @@ router.use(leadRoutes);
 router.use(vendorRoutes);
 router.use(billingRoutes.office);
 router.use(listingRoutes);
+
+// ------------------------------------------------------------ search (top bar)
+
+router.get('/office/search', async (req, res, next) => {
+  try {
+    const { can } = require('../middleware/permissions');
+    const officeSearch = require('../services/officeSearch');
+    const sections = { contracts: can(req.memberRole, 'contracts'), units: can(req.memberRole, 'units'), landlords: can(req.memberRole, 'landlords') };
+    const result = await officeSearch.search(db.pool, req.office.id, req.query.q, { sections });
+    return res.render('office/search', {
+      title: 'نتائج البحث',
+      ...result,
+      searchQuery: result.q || String(req.query.q || '').slice(0, 60),
+      stageLabels: require('../services/contracts').STAGE_LABELS,
+      unitStatusLabels: require('../services/units').STATUS_LABELS,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
 
 // ------------------------------------------------------------ tenants
 

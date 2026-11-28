@@ -72,7 +72,13 @@ function linkStatus(row) {
  * One page of the office's landlords. q searches the label and the phone
  * (typed as 05..., 5... or with Arabic digits); status is one of STATUSES.
  */
-async function listLandlords(pool, officeId, { q = '', status = '', page = 1 } = {}) {
+const LANDLORD_SORTS = Object.freeze({
+  label: 'l.is_active DESC, l.label ASC, l.id ASC',
+  units: 'units_count DESC, l.label ASC, l.id ASC',
+  newest: 'l.id DESC',
+});
+
+async function listLandlords(pool, officeId, { q = '', status = '', sort = 'label', page = 1 } = {}) {
   const scoped = scopeToOffice(pool, officeId);
   const where = [];
   const params = [];
@@ -105,7 +111,7 @@ async function listLandlords(pool, officeId, { q = '', status = '', page = 1 } =
             ${ACTIVE_INVITE} AS has_active_invite
        FROM landlords l
       WHERE l.office_id = :office_id${filter}
-      ORDER BY l.is_active DESC, l.label ASC, l.id ASC
+      ORDER BY ${LANDLORD_SORTS[sort] || LANDLORD_SORTS.label}
       LIMIT ${PAGE_SIZE} OFFSET ${(current - 1) * PAGE_SIZE}`,
     params,
   );
@@ -221,6 +227,7 @@ async function countLandlords(pool, officeId) {
 }
 
 module.exports = {
+  LANDLORD_SORTS,
   PAGE_SIZE,
   STATUSES,
   validateLandlordFields,

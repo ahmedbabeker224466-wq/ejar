@@ -26,6 +26,16 @@
   </div>
 </section>
 
+
+<% const pendingFb = feedback.requests.filter(function (r) { return r.status === 'pending'; }).length; %>
+<div class="ctabs" data-tabs>
+  <nav class="ctabs__bar" role="tablist" aria-label="<%= __("أقسام العقد") %>">
+    <a href="#tab-summary" class="ctabs__tab" role="tab" data-tab="summary"><%= __("الملخص") %></a>
+    <a href="#tab-payments" class="ctabs__tab" role="tab" data-tab="payments"><%= __("الدفعات") %> <span class="ctabs__n"><%= __(payments.length) %></span></a>
+    <a href="#tab-people" class="ctabs__tab" role="tab" data-tab="people"><%= __("المالك والمستأجر") %><% if (pendingFb) { %> <span class="ctabs__n ctabs__n--alert"><%= __(pendingFb) %></span><% } %></a>
+    <a href="#tab-more" class="ctabs__tab" role="tab" data-tab="more"><%= __("المحادثة والسجل") %></a>
+  </nav>
+  <div class="ctabs__panel" id="tab-summary" data-panel="summary" role="tabpanel">
 <section class="card detail-card">
   <h2><%= __("المواعيد") %></h2>
   <ul class="deadlines">
@@ -65,6 +75,8 @@
   </dl>
 </section>
 
+  </div>
+  <div class="ctabs__panel" id="tab-payments" data-panel="payments" role="tabpanel">
 <section class="card detail-card" id="payments">
   <div class="page-head">
     <h2><%= __("الدفعات") %> (<%= __(payments.length) %>)</h2>
@@ -92,7 +104,7 @@
         <% } %>
         <% if (canPay) { %>
           <details class="payment__edit">
-            <summary><%= __("تغيير الحالة يدوياً (متقدم)") %></summary>
+            <summary class="btn btn--ghost btn--small"><%= __("تعديل الحالة") %></summary>
             <form method="post" action="/office/contracts/<%= __(contract.id) %>/payments/<%= __(p.id) %>">
               <div class="form-grid">
                 <div class="field">
@@ -126,6 +138,8 @@
   </ul>
 </section>
 
+  </div>
+  <div class="ctabs__panel" id="tab-people" data-panel="people" role="tabpanel">
 <section class="card detail-card" id="feedback">
   <h2><%= __("المالك والمستأجر") %></h2>
   <dl class="details">
@@ -190,6 +204,8 @@
   <% } %>
 </section>
 
+  </div>
+  <div class="ctabs__panel" id="tab-more" data-panel="more" role="tabpanel">
 <section class="card detail-card">
   <h2><%= __("سجل العقد") %></h2>
   <% if (timeline.length) { %>
@@ -220,5 +236,8 @@
     </details>
   </section>
 <% } %>
+  </div>
+</div>
 
 <script src="<%= assetUrl('/js/copy.js') %>" defer></script>
+<script src="<%= assetUrl('/js/tabs.js') %>" defer></script>

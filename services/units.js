@@ -345,7 +345,16 @@ function unitFilters({ q, landlordId, buildingId, status, unitType }) {
   return { filter: where.length ? ` AND ${where.join(' AND ')}` : '', params };
 }
 
-async function listUnits(pool, officeId, { q = '', landlordId = null, buildingId = null, status = '', unitType = '', page = 1, pageSize = PAGE_SIZE } = {}) {
+// List orders the office can pick by clicking a column (whitelist, never raw input in SQL).
+const UNIT_SORTS = Object.freeze({
+  label: 'u.label ASC, u.id ASC',
+  status: "FIELD(u.status, 'vacant', 'maintenance', 'rented'), u.label ASC, u.id ASC",
+  rent: 'u.base_rent IS NULL, u.base_rent DESC, u.id ASC',
+  landlord: 'l.label ASC, u.label ASC, u.id ASC',
+  newest: 'u.id DESC',
+});
+
+async function listUnits(pool, officeId, { q = '', landlordId = null, buildingId = null, status = '', unitType = '', sort = 'label', page = 1, pageSize = PAGE_SIZE } = {}) {
   const scoped = scopeToOffice(pool, officeId);
   const { filter, params } = unitFilters({ q, landlordId, buildingId, status, unitType });
   const [{ n }] = await scoped.query(`SELECT COUNT(*) AS n FROM units u WHERE u.office_id = :office_id${filter}`, params);
@@ -359,7 +368,7 @@ async function listUnits(pool, officeId, { q = '', landlordId = null, buildingId
        JOIN landlords l ON l.id = u.landlord_id AND l.office_id = :office_id
        LEFT JOIN buildings b ON b.id = u.building_id AND b.office_id = :office_id
       WHERE u.office_id = :office_id${filter}
-      ORDER BY u.label ASC, u.id ASC
+      ORDER BY ${UNIT_SORTS[sort] || UNIT_SORTS.label}
       LIMIT ${pageSize} OFFSET ${(current - 1) * pageSize}`,
     params,
   );
@@ -441,6 +450,7 @@ async function unitCounts(pool, officeId) {
 }
 
 module.exports = {
+  UNIT_SORTS,
   PAGE_SIZE,
   BULK_MAX,
   UNIT_TYPES,

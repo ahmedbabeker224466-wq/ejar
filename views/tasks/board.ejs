@@ -4,7 +4,7 @@
 </div>
 <% if (message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>
 
-<details class="card detail-card" <%= __(Object.keys(errors).length ? 'open' : '') %>>
+<details id="new-task" class="card detail-card" <%= __(Object.keys(errors).length ? 'open' : '') %>>
   <summary><strong><%= __("إضافة مهمة") %></strong></summary>
   <%- include('../partials/task-form', { action: '/office/tasks', values: values, errors: errors, members: members, linkTypes: linkTypes, limits: limits, submit: __('حفظ المهمة') }) %>
 </details>

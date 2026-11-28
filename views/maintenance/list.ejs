@@ -2,6 +2,7 @@
 <div class="page-head">
   <h1><%= __("الصيانة") %></h1>
 </div>
+<% if (kind === 'office') { %><%- include('../partials/office-subnav', { group: 'maintenance', active: '/office/maintenance' }) %><% } %>
 <% if (locals.message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>
 
 <% if (kind === 'tenant' && form) { const openForm = Boolean(Object.keys(form.errors || {}).length) || !rows.length; %>

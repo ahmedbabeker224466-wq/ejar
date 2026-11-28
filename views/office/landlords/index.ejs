@@ -12,21 +12,23 @@
     <a href="/office/landlords/new" class="btn btn--primary btn--large btn--block"><%= __("إضافة مالك") %></a>
   </section>
 <% } else { %>
-  <form class="card filter-bar" method="get" action="/office/landlords" role="search">
-    <div class="field">
-      <label for="q"><%= __("بحث بالاسم أو الجوال") %></label>
-      <input id="q" name="q" class="input" type="search" maxlength="60" value="<%= __(q) %>">
+  <% const sortHref = (k) => '/office/landlords?' + new URLSearchParams(Object.assign({}, listQuery, k === 'label' ? {} : { sort: k })).toString(); %>
+  <% if (bulkDone !== null) { %><div class="flash flash--success" role="status"><%= __("تم تحديث") %> <%= countOf(bulkDone, 'مالك', lang) %>.</div><% } %>
+  <form class="fbar" method="get" action="/office/landlords" role="search" data-auto>
+    <div class="fbar__search">
+      <label for="q" class="visually-hidden"><%= __("بحث بالاسم أو الجوال") %></label>
+      <input id="q" name="q" class="input" type="search" maxlength="60" value="<%= __(q) %>" placeholder="<%= __("بحث بالاسم أو الجوال") %>">
     </div>
-    <div class="field">
-      <label for="status"><%= __("الحالة") %></label>
-      <select id="status" name="status" class="select">
-        <option value=""><%= __("الكل") %></option>
-        <% Object.entries(statusLabels).forEach(function ([key, label]) { %>
-          <option value="<%= __(key) %>" <%= __(status === key ? 'selected' : '') %>><%= __(label) %></option>
-        <% }) %>
-      </select>
-    </div>
-    <button type="submit" class="btn btn--secondary btn--block"><%= __("عرض") %></button>
+    <label for="status" class="visually-hidden"><%= __("الحالة") %></label>
+    <select id="status" name="status" class="select">
+      <option value=""><%= __("كل الحالات") %></option>
+      <% Object.entries(statusLabels).forEach(function ([key, label]) { %>
+        <option value="<%= __(key) %>" <%= __(status === key ? 'selected' : '') %>><%= __(label) %></option>
+      <% }) %>
+    </select>
+    <% if (sort !== 'label') { %><input type="hidden" name="sort" value="<%= __(sort) %>"><% } %>
+    <button type="submit" class="btn btn--secondary fbar__go"><%= __("عرض") %></button>
+    <% if (filtered) { %><a href="/office/landlords" class="btn btn--ghost fbar__clear"><%= __("مسح") %></a><% } %>
   </form>
 
   <% if (rows.length === 0) { %>
@@ -35,23 +37,47 @@
       <a href="/office/landlords" class="btn btn--secondary"><%= __("عرض كل الملاك") %></a>
     </section>
   <% } else { %>
-    <p class="muted"><%= countOf(total, 'مالك', lang) %></p>
-    <ul class="item-list">
-      <% rows.forEach(function (row) { %>
-        <li class="card item<%= __(row.is_active ? '' : ' item--inactive') %>">
-          <a class="item__title" href="/office/landlords/<%= __(row.id) %>"><%= __(row.label) %></a>
-          <div class="item__badges">
-            <span class="badge badge--link-<%= __(row.status) %>"><%= __(row.statusLabel) %></span>
-            <% if (!row.is_active) { %><span class="badge badge--ended"><%= __("موقوف") %></span><% } %>
-          </div>
-          <p class="item__meta">
-            <% if (row.city) { %><span><%= __(row.city) %></span><% } %>
-            <% if (row.phoneLocal) { %><span dir="ltr"><%= __(row.phoneLocal) %></span><% } %>
-            <span><%= countOf(row.units_count, 'وحدة', lang) %></span>
-          </p>
-        </li>
-      <% }) %>
-    </ul>
+    <form method="post" action="/office/landlords/bulk" class="bulk" data-bulk>
+      <div class="bulk__bar">
+        <span class="list-count"><%= countOf(total, 'مالك', lang) %></span>
+        <span class="bulk__tools">
+          <span class="bulk__n" data-bulk-count hidden></span>
+          <button type="submit" name="action" value="activate" class="btn btn--success btn--small"><%= __("تفعيل المحدد") %></button>
+          <button type="submit" name="action" value="deactivate" class="btn btn--danger btn--small"><%= __("إيقاف المحدد") %></button>
+        </span>
+      </div>
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead>
+            <tr>
+              <th scope="col" class="dtable__check"><input type="checkbox" data-bulk-all aria-label="<%= __("تحديد الكل") %>"></th>
+              <th scope="col"><a class="dtable__sort<%= sort === 'label' ? ' is-on' : '' %>" href="<%= sortHref('label') %>"><%= __("المالك") %></a></th>
+              <th scope="col"><%= __("المدينة") %></th>
+              <th scope="col"><%= __("الجوال") %></th>
+              <th scope="col"><a class="dtable__sort<%= sort === 'units' ? ' is-on' : '' %>" href="<%= sortHref('units') %>"><%= __("الوحدات") %></a></th>
+              <th scope="col"><%= __("الانضمام") %></th>
+              <th scope="col"><a class="dtable__sort<%= sort === 'newest' ? ' is-on' : '' %>" href="<%= sortHref('newest') %>"><%= __("الأحدث") %></a></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach(function (row) { %>
+              <tr class="<%= row.is_active ? '' : 'is-inactive' %>">
+                <td class="dtable__check"><input type="checkbox" name="ids" value="<%= __(row.id) %>" aria-label="<%= __("تحديد") %> <%= __(row.label) %>"></td>
+                <td data-label="<%= __("المالك") %>" class="dtable__main"><a class="dtable__link" href="/office/landlords/<%= __(row.id) %>"><%= __(row.label) %></a><% if (!row.is_active) { %> <span class="badge badge--ended"><%= __("موقوف") %></span><% } %></td>
+                <td data-label="<%= __("المدينة") %>"><%= __(row.city || '—') %></td>
+                <td data-label="<%= __("الجوال") %>"><% if (row.phoneLocal) { %><span dir="ltr"><%= __(row.phoneLocal) %></span><% } else { %>—<% } %></td>
+                <td data-label="<%= __("الوحدات") %>"><%= countOf(row.units_count, 'وحدة', lang) %></td>
+                <td data-label="<%= __("الانضمام") %>"><span class="badge badge--link-<%= __(row.status) %>"><%= __(row.statusLabel) %></span></td>
+                <td class="dtable__actions">
+                  <a class="btn btn--secondary btn--small" href="/office/units/new?landlord=<%= __(row.id) %>"><%= __("إضافة وحدة") %></a>
+                  <a class="btn btn--primary btn--small" href="/office/landlords/<%= __(row.id) %>"><%= __("فتح") %></a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </form>
 
     <% if (pages > 1) { %>
       <nav class="pager" aria-label="<%= __("الصفحات") %>">

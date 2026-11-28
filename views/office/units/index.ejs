@@ -1,11 +1,21 @@
 <div class="page-head">
-  <h1><%= __("العقارات والوحدات") %></h1>
-  <% if (counts.usageText) { %><span class="badge badge--calm usage"><%= __(counts.usageText) %></span><% } %>
+  <div class="page-head__title">
+    <h1><%= __("العقارات والوحدات") %></h1>
+    <% if (counts.usageText) { %><span class="badge badge--calm usage"><%= __(counts.usageText) %></span><% } %>
+  </div>
+  <div class="button-row">
+    <% if (tab === 'buildings') { %>
+      <a href="/office/units/buildings/new" class="btn btn--primary"><%= __("إضافة مبنى") %></a>
+    <% } else { %>
+      <a href="/office/units/bulk" class="btn btn--secondary"><%= __("إضافة عدة وحدات") %></a>
+      <a href="/office/units/new" class="btn btn--primary"><%= __("إضافة وحدة") %></a>
+    <% } %>
+  </div>
 </div>
 
-<nav class="tabs" aria-label="<%= __("أقسام الصفحة") %>">
-  <a href="/office/units" <%- tab === 'units' ? 'aria-current="page"' : '' %>><%= __("الوحدات") %> (<%= __(counts.total) %>)</a>
-  <a href="/office/units?tab=buildings" <%- tab === 'buildings' ? 'aria-current="page"' : '' %>><%= __("المباني") %> (<%= __(counts.buildings) %>)</a>
+<nav class="seg" aria-label="<%= __("أقسام الصفحة") %>">
+  <a class="seg__item" href="/office/units" <%- tab === 'units' ? 'aria-current="page"' : '' %>><%= __("الوحدات") %> <span class="seg__n"><%= __(counts.total) %></span></a>
+  <a class="seg__item" href="/office/units?tab=buildings" <%- tab === 'buildings' ? 'aria-current="page"' : '' %>><%= __("المباني") %> <span class="seg__n"><%= __(counts.buildings) %></span></a>
 </nav>
 
 <% if (message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>
@@ -17,24 +27,19 @@
     <a href="/office/landlords/new" class="btn btn--primary btn--large btn--block"><%= __("إضافة مالك") %></a>
   </section>
 <% } else if (tab === 'buildings') { %>
-  <div class="button-row">
-    <a href="/office/units/buildings/new" class="btn btn--primary"><%= __("إضافة مبنى") %></a>
-  </div>
-
-  <form class="card filter-bar" method="get" action="/office/units" role="search">
+  <form class="fbar" method="get" action="/office/units" role="search" data-auto>
     <input type="hidden" name="tab" value="buildings">
-    <div class="field">
-      <label for="q"><%= __("بحث باسم المبنى أو الحي") %></label>
-      <input id="q" name="q" class="input" type="search" maxlength="60" value="<%= __(q) %>">
+    <div class="fbar__search">
+      <label for="q" class="visually-hidden"><%= __("بحث باسم المبنى أو الحي") %></label>
+      <input id="q" name="q" class="input" type="search" maxlength="60" value="<%= __(q) %>" placeholder="<%= __("بحث باسم المبنى أو الحي") %>">
     </div>
-    <div class="field">
-      <label for="landlord"><%= __("المالك") %></label>
-      <select id="landlord" name="landlord" class="select">
-        <option value=""><%= __("الكل") %></option>
-        <% landlords.forEach(function (l) { %><option value="<%= __(l.id) %>" <%= __(landlordId === l.id ? 'selected' : '') %>><%= __(l.label) %></option><% }) %>
-      </select>
-    </div>
-    <button type="submit" class="btn btn--secondary btn--block"><%= __("عرض") %></button>
+    <label for="landlord" class="visually-hidden"><%= __("المالك") %></label>
+    <select id="landlord" name="landlord" class="select">
+      <option value=""><%= __("كل الملاك") %></option>
+      <% landlords.forEach(function (l) { %><option value="<%= __(l.id) %>" <%= __(landlordId === l.id ? 'selected' : '') %>><%= __(l.label) %></option><% }) %>
+    </select>
+    <button type="submit" class="btn btn--secondary fbar__go"><%= __("عرض") %></button>
+    <% if (filtered) { %><a href="/office/units?tab=buildings" class="btn btn--ghost fbar__clear"><%= __("مسح") %></a><% } %>
   </form>
 
   <% if (rows.length === 0) { %>
@@ -62,47 +67,38 @@
     <a class="card mini-stat" href="/office/units?status=maintenance"><strong><%= __(counts.maintenance) %></strong> <%= __("تحت الصيانة") %></a>
   </section>
 
-  <div class="button-row">
-    <a href="/office/units/new" class="btn btn--primary"><%= __("إضافة وحدة") %></a>
-    <a href="/office/units/bulk" class="btn btn--secondary"><%= __("إضافة عدة وحدات") %></a>
-  </div>
-
-  <form class="card filter-bar" method="get" action="/office/units" role="search">
-    <div class="field">
-      <label for="q"><%= __("بحث باسم الوحدة") %></label>
-      <input id="q" name="q" class="input" type="search" maxlength="60" value="<%= __(q) %>">
+  <%
+    const sortHref = (k) => '/office/units?' + new URLSearchParams(Object.assign({}, listQuery, k === 'label' ? {} : { sort: k })).toString();
+  %>
+  <% if (bulkDone) { %><div class="flash flash--success" role="status"><%= __("تم تغيير حالة") %> <%= __(bulkDone.changed) %><%= __(bulkDone.skipped ? ` · لم تتغير ${bulkDone.skipped} (مؤجرة أو بالحالة نفسها)` : '') %>.</div><% } %>
+  <form class="fbar" method="get" action="/office/units" role="search" data-auto>
+    <div class="fbar__search">
+      <label for="q" class="visually-hidden"><%= __("بحث باسم الوحدة") %></label>
+      <input id="q" name="q" class="input" type="search" maxlength="60" value="<%= __(q) %>" placeholder="<%= __("بحث باسم الوحدة") %>">
     </div>
-    <div class="filter-grid">
-      <div class="field">
-        <label for="landlord"><%= __("المالك") %></label>
-        <select id="landlord" name="landlord" class="select">
-          <option value=""><%= __("الكل") %></option>
-          <% landlords.forEach(function (l) { %><option value="<%= __(l.id) %>" <%= __(landlordId === l.id ? 'selected' : '') %>><%= __(l.label) %></option><% }) %>
-        </select>
-      </div>
-      <div class="field">
-        <label for="building"><%= __("المبنى") %></label>
-        <select id="building" name="building" class="select">
-          <option value=""><%= __("الكل") %></option>
-          <% buildingOptions.forEach(function (b) { %><option value="<%= __(b.id) %>" <%= __(buildingId === b.id ? 'selected' : '') %>><%= __(b.name) %></option><% }) %>
-        </select>
-      </div>
-      <div class="field">
-        <label for="status"><%= __("الحالة") %></label>
-        <select id="status" name="status" class="select">
-          <option value=""><%= __("الكل") %></option>
-          <% Object.entries(statusLabels).forEach(function ([key, label]) { %><option value="<%= __(key) %>" <%= __(status === key ? 'selected' : '') %>><%= __(label) %></option><% }) %>
-        </select>
-      </div>
-      <div class="field">
-        <label for="type"><%= __("النوع") %></label>
-        <select id="type" name="type" class="select">
-          <option value=""><%= __("الكل") %></option>
-          <% Object.entries(unitTypes).forEach(function ([key, label]) { %><option value="<%= __(key) %>" <%= __(unitType === key ? 'selected' : '') %>><%= __(label) %></option><% }) %>
-        </select>
-      </div>
-    </div>
-    <button type="submit" class="btn btn--secondary btn--block"><%= __("عرض") %></button>
+    <label for="landlord" class="visually-hidden"><%= __("المالك") %></label>
+    <select id="landlord" name="landlord" class="select">
+      <option value=""><%= __("كل الملاك") %></option>
+      <% landlords.forEach(function (l) { %><option value="<%= __(l.id) %>" <%= __(landlordId === l.id ? 'selected' : '') %>><%= __(l.label) %></option><% }) %>
+    </select>
+    <label for="building" class="visually-hidden"><%= __("المبنى") %></label>
+    <select id="building" name="building" class="select">
+      <option value=""><%= __("كل المباني") %></option>
+      <% buildingOptions.forEach(function (b) { %><option value="<%= __(b.id) %>" <%= __(buildingId === b.id ? 'selected' : '') %>><%= __(b.name) %></option><% }) %>
+    </select>
+    <label for="status" class="visually-hidden"><%= __("الحالة") %></label>
+    <select id="status" name="status" class="select">
+      <option value=""><%= __("كل الحالات") %></option>
+      <% Object.entries(statusLabels).forEach(function ([key, label]) { %><option value="<%= __(key) %>" <%= __(status === key ? 'selected' : '') %>><%= __(label) %></option><% }) %>
+    </select>
+    <label for="type" class="visually-hidden"><%= __("النوع") %></label>
+    <select id="type" name="type" class="select">
+      <option value=""><%= __("كل الأنواع") %></option>
+      <% Object.entries(unitTypes).forEach(function ([key, label]) { %><option value="<%= __(key) %>" <%= __(unitType === key ? 'selected' : '') %>><%= __(label) %></option><% }) %>
+    </select>
+    <% if (sort !== 'label') { %><input type="hidden" name="sort" value="<%= __(sort) %>"><% } %>
+    <button type="submit" class="btn btn--secondary fbar__go"><%= __("عرض") %></button>
+    <% if (filtered) { %><a href="/office/units" class="btn btn--ghost fbar__clear"><%= __("مسح") %></a><% } %>
   </form>
 
   <% if (rows.length === 0) { %>
@@ -110,24 +106,53 @@
       <p class="lead"><%= __(filtered ? __('لا توجد نتائج تطابق البحث.') : __('لا توجد وحدات بعد.')) %></p>
     </section>
   <% } else { %>
-    <p class="muted"><%= countOf(total, 'وحدة', lang) %></p>
-    <ul class="item-list">
-      <% rows.forEach(function (u) { %>
-        <li class="card item">
-          <a class="item__title" href="/office/units/<%= __(u.id) %>"><%= __(u.label) %></a>
-          <div class="item__badges">
-            <span class="badge badge--unit-<%= __(u.status) %>"><%= __(statusLabels[u.status]) %></span>
-            <span class="badge badge--calm"><%= __(unitTypes[u.unit_type]) %></span>
-          </div>
-          <p class="item__meta">
-            <span><%= __("المالك:") %> <%= __(u.landlord_label) %></span>
-            <% if (u.building_name) { %><span><%= __(u.building_name) %></span><% } %>
-            <span><%= __(u.city) %></span>
-            <% if (u.base_rent !== null) { %><span><%= __(Number(u.base_rent).toLocaleString('en-US')) %> <%= __("ريال") %></span><% } %>
-          </p>
-        </li>
-      <% }) %>
-    </ul>
+    <form method="post" action="/office/units/bulk-status" class="bulk" data-bulk>
+      <div class="bulk__bar">
+        <span class="list-count"><%= countOf(total, 'وحدة', lang) %></span>
+        <span class="bulk__tools">
+          <span class="bulk__n" data-bulk-count hidden></span>
+          <label for="bulk-status" class="visually-hidden"><%= __("تغيير الحالة") %></label>
+          <select id="bulk-status" name="status" class="select select--small">
+            <option value="maintenance"><%= __("تحويل المحدد إلى: تحت الصيانة") %></option>
+            <option value="vacant"><%= __("تحويل المحدد إلى: شاغرة") %></option>
+          </select>
+          <button type="submit" class="btn btn--secondary btn--small"><%= __("تطبيق على المحدد") %></button>
+        </span>
+      </div>
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead>
+            <tr>
+              <th scope="col" class="dtable__check"><input type="checkbox" data-bulk-all aria-label="<%= __("تحديد الكل") %>"></th>
+              <th scope="col"><a class="dtable__sort<%= sort === 'label' ? ' is-on' : '' %>" href="<%= sortHref('label') %>"><%= __("الوحدة") %></a></th>
+              <th scope="col"><a class="dtable__sort<%= sort === 'landlord' ? ' is-on' : '' %>" href="<%= sortHref('landlord') %>"><%= __("المالك") %></a></th>
+              <th scope="col"><%= __("المبنى والمدينة") %></th>
+              <th scope="col"><%= __("النوع") %></th>
+              <th scope="col"><a class="dtable__sort<%= sort === 'status' ? ' is-on' : '' %>" href="<%= sortHref('status') %>"><%= __("الحالة") %></a></th>
+              <th scope="col" class="num"><a class="dtable__sort<%= sort === 'rent' ? ' is-on' : '' %>" href="<%= sortHref('rent') %>"><%= __("الإيجار") %></a></th>
+              <th scope="col"><a class="dtable__sort<%= sort === 'newest' ? ' is-on' : '' %>" href="<%= sortHref('newest') %>"><%= __("الأحدث") %></a></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% rows.forEach(function (u) { %>
+              <tr>
+                <td class="dtable__check"><% if (u.status !== 'rented') { %><input type="checkbox" name="ids" value="<%= __(u.id) %>" aria-label="<%= __("تحديد") %> <%= __(u.label) %>"><% } %></td>
+                <td data-label="<%= __("الوحدة") %>" class="dtable__main"><a class="dtable__link" href="/office/units/<%= __(u.id) %>"><%= __(u.label) %></a></td>
+                <td data-label="<%= __("المالك") %>"><%= __(u.landlord_label) %></td>
+                <td data-label="<%= __("المبنى والمدينة") %>"><%= __([u.building_name, u.city].filter(Boolean).join(' · ')) %></td>
+                <td data-label="<%= __("النوع") %>"><%= __(unitTypes[u.unit_type]) %></td>
+                <td data-label="<%= __("الحالة") %>"><span class="badge badge--unit-<%= __(u.status) %>"><%= __(statusLabels[u.status]) %></span></td>
+                <td data-label="<%= __("الإيجار") %>" class="num"><% if (u.base_rent !== null) { %><%= __(Number(u.base_rent).toLocaleString('en-US')) %> <span class="dtable__unit"><%= __("ريال") %></span><% } else { %>—<% } %></td>
+                <td class="dtable__actions">
+                  <% if (u.status === 'vacant') { %><a class="btn btn--secondary btn--small" href="/office/contracts/new?unit=<%= __(u.id) %>"><%= __("عقد جديد") %></a><% } %>
+                  <a class="btn btn--primary btn--small" href="/office/units/<%= __(u.id) %>"><%= __("فتح") %></a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </form>
   <% } %>
 <% } %>
 

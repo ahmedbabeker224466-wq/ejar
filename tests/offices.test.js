@@ -80,13 +80,13 @@ const ALL = OFFICE_NAV.map((i) => i.key);
 const NAV = {
   office_owner: ALL,
   office_manager: ALL.filter((k) => !['billing'].includes(k)),
-  office_staff: ['home', 'contracts', 'landlords', 'units', 'tenants', 'payments', 'maintenance', 'vendors', 'tasks', 'messages', 'leads', 'domain', 'settings'],
+  office_staff: ['home', 'contracts', 'landlords', 'units', 'tenants', 'payments', 'maintenance', 'tasks', 'messages', 'leads', 'settings'],
 };
 
-test('the navigation has the 19 items in order, settings last', () => {
+test('the navigation has the 16 items in order, settings last', () => {
   assert.deepEqual(ALL, [
     'home', 'billing', 'contracts', 'landlords', 'units', 'tenants', 'payments', 'accounting', 'maintenance',
-    'vendors', 'tasks', 'messages', 'listings', 'leads', 'domain', 'reports', 'team', 'audit', 'settings',
+    'tasks', 'messages', 'listings', 'leads', 'reports', 'team', 'settings',
   ]);
 });
 
@@ -107,4 +107,7 @@ test('only the current page is highlighted', () => {
   assert.deepEqual(current('/office/contracts'), ['contracts']);
   assert.deepEqual(current('/office/contracts/12'), ['contracts']);
   assert.deepEqual(current('/office/settingsx'), []);
+  assert.deepEqual(current('/office/vendors'), ['maintenance'], 'workers live under maintenance');
+  assert.deepEqual(current('/office/audit'), ['settings']);
+  assert.deepEqual(current('/office/domain'), ['settings']);
 });

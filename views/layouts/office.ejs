@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="<%= assetUrl('/css/app.css') %>">
   <script src="<%= assetUrl('/js/office.js') %>" defer></script>
   <script src="<%= assetUrl('/js/date-field.js') %>" defer></script>
+  <script src="<%= assetUrl('/js/lists.js') %>" defer></script>
 </head>
 <body class="office-body">
   <%- include('../partials/platform-banner') %>
@@ -52,7 +53,21 @@
             <span class="badge badge--role"><%= __(roleLabel) %></span>
           </div>
         </div>
+        <% if (!bare) { %>
+        <form class="topsearch" method="get" action="/office/search" role="search">
+          <label for="topsearch-q" class="visually-hidden"><%= __("بحث في المكتب") %></label>
+          <input id="topsearch-q" name="q" type="search" maxlength="60" placeholder="<%= __("بحث: عقد، وحدة، مالك، مستأجر") %>" value="<%= locals.searchQuery || '' %>">
+        </form>
+        <% } %>
         <div class="office-top__actions">
+          <% if (!bare) { const quick = [['contracts','/office/contracts/new','عقد جديد'],['units','/office/units/new','وحدة جديدة'],['landlords','/office/landlords/new','مالك جديد'],['tasks','/office/tasks#new-task','مهمة جديدة'],['leads','/office/leads/new','عميل محتمل'],['accounting','/office/accounting/new','قيد مالي']].filter(function (q) { return can(q[0]); }); if (quick.length) { %>
+          <details class="quicknew">
+            <summary class="btn btn--primary btn--small"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span><%= __("جديد") %></span></summary>
+            <div class="quicknew__menu">
+              <% quick.forEach(function (q) { %><a href="<%= q[1] %>" class="quicknew__item"><%= __(q[2]) %></a><% }) %>
+            </div>
+          </details>
+          <% } } %>
           <%- include('../partials/lang-switch') %>
           <%- include('../partials/bell', { bellHref: '/notifications?as=office' }) %>
           <% if (bare) { %><a href="/logout" class="btn btn--secondary btn--small"><%= __("خروج") %></a><% } %>

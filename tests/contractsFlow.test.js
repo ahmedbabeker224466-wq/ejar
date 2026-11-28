@@ -182,8 +182,8 @@ test('create end to end: schedule, deadlines, unit rented, tenant invite, events
   assert.doesNotMatch(page.text, /تطبيق خاص غير تابع لمنصة إيجار، والتواريخ للتذكير فقط/);
 
   const list = await http.request('/office/contracts', { cookie: o.cookie });
-  assert.match(list.text, /شقة 1 · مستأجر-سري/);
-  assert.match(list.text, /36,000 ريال سنوياً/);
+  assert.match(list.text, /class="dtable__link"[^>]*>شقة 1<\/a>\s*<span class="dtable__sub">مستأجر-سري<\/span>/);
+  assert.match(list.text, /36,000 <span class="dtable__unit">ريال<\/span>/);
 });
 
 test('the unit stays vacant when the start is more than 30 days away, and is rented when it is within 30', { skip }, async () => {

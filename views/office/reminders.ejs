@@ -1,4 +1,4 @@
-<p class="back-link"><a href="/office/settings"><%= dir === 'rtl' ? '→' : '←' %> <%= __("الإعدادات") %></a></p>
+<%- include('../partials/office-subnav', { group: 'settings', active: '/office/settings/reminders' }) %>
 <% if (message) { %><div class="flash flash--success" role="status"><%= __(message) %></div><% } %>
 <% if (warning) { %><div class="flash flash--warning" role="alert"><%= __(warning) %></div><% } %>
 <% if (test) { %><div class="flash flash--<%= __(test.ok ? 'success' : (test.status === 'skipped' ? 'warning' : 'danger')) %> channel-test-result" role="status" id="test-result"><%= __(test.text) %></div><% } %>

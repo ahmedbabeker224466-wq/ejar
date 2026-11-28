@@ -121,11 +121,13 @@ router.get('/office/landlords', requirePerm('landlords'), async (req, res, next)
   try {
     const q = String(req.query.q || '').slice(0, 60);
     const status = landlords.STATUSES.includes(req.query.status) ? req.query.status : '';
-    const result = await landlords.listLandlords(db.pool, req.office.id, { q, status, page: req.query.page });
+    const sort = Object.hasOwn(landlords.LANDLORD_SORTS, String(req.query.sort)) ? req.query.sort : 'label';
+    const result = await landlords.listLandlords(db.pool, req.office.id, { q, status, sort, page: req.query.page });
     const pageUrl = (page) => {
       const params = new URLSearchParams();
       if (q) params.set('q', q);
       if (status) params.set('status', status);
+      if (sort !== 'label') params.set('sort', sort);
       if (page > 1) params.set('page', String(page));
       const text = params.toString();
       return `/office/landlords${text ? `?${text}` : ''}`;
@@ -137,6 +139,9 @@ router.get('/office/landlords', requirePerm('landlords'), async (req, res, next)
       q,
       status,
       statusLabels: STATUS_LABELS,
+      sort,
+      listQuery: Object.fromEntries(Object.entries({ q, status }).filter(([, v]) => v)),
+      bulkDone: req.query.bulk ? Number(req.query.changed) || 0 : null,
       filtered: Boolean(q || status),
       prevUrl: result.page > 1 ? pageUrl(result.page - 1) : null,
       nextUrl: result.page < result.pages ? pageUrl(result.page + 1) : null,
@@ -148,6 +153,25 @@ router.get('/office/landlords', requirePerm('landlords'), async (req, res, next)
 });
 
 // ------------------------------------------------------------ create
+
+// Several landlords at once: deactivate or activate (soft, audited per landlord).
+router.post('/office/landlords/bulk', requirePerm('landlords'), async (req, res, next) => {
+  try {
+    const active = req.body.action === 'activate' ? true : req.body.action === 'deactivate' ? false : null;
+    const ids = [...new Set([].concat(req.body.ids || []).slice(0, 50).map((v) => landlords.parseId(v)).filter(Boolean))];
+    if (active === null || !ids.length) return res.redirect('/office/landlords');
+    let changed = 0;
+    for (const id of ids) {
+      const row = await landlords.getLandlord(db.pool, req.office.id, id);
+      if (!row || Boolean(row.is_active) === active) continue;
+      await landlords.setLandlordActive(db.pool, req.office.id, id, active, { actorId: req.user.id, ip: req.ip });
+      changed += 1;
+    }
+    return res.redirect(`/office/landlords?bulk=1&changed=${changed}`);
+  } catch (err) {
+    return next(err);
+  }
+});
 
 router.get('/office/landlords/new', requirePerm('landlords'), (req, res) => renderForm(res, { values: formValues() }));
 

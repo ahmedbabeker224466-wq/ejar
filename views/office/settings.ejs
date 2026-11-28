@@ -1,16 +1,10 @@
 <div class="page-head">
   <h1><%= __("الإعدادات") %></h1>
   <div class="button-row">
-    <% if (canEditOffice) { %><a href="/office/settings/reminders" class="btn btn--secondary"><%= __("إعدادات التذكيرات والقنوات") %></a><% } %>
     <a href="/settings/notifications" class="btn btn--secondary"><%= __("إشعاراتي") %></a>
   </div>
 </div>
-
-<nav class="ofx-subnav" aria-label="<%= __("أقسام الإعدادات") %>">
-  <a href="#office"><%= __("بيانات المكتب") %></a>
-  <% if (planInfo) { %><a href="#plan"><%= __("الباقة والاستخدام") %></a><% } %>
-  <% if (link) { %><a href="#office-link"><%= __("رابط مكتبك") %></a><% } %>
-</nav>
+<%- include('../partials/office-subnav', { group: 'settings', active: '/office/settings' }) %>
 
 <% if (saved) { %>
   <div class="flash flash--success" role="status"><%= __("تم حفظ بيانات المكتب.") %></div>

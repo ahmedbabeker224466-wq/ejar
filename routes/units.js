@@ -108,10 +108,12 @@ router.get('/office/units', requirePerm('units'), wrap(async (req, res) => {
   const buildingId = parseId(req.query.building);
   const status = Object.hasOwn(units.STATUS_LABELS, String(req.query.status)) ? req.query.status : '';
   const unitType = Object.hasOwn(units.UNIT_TYPES, String(req.query.type)) ? req.query.type : '';
+  const sort = Object.hasOwn(units.UNIT_SORTS, String(req.query.sort)) ? req.query.sort : 'label';
   const result = await units.listUnits(db.pool, req.office.id, {
-    q: common.q, landlordId, buildingId, status, unitType, page: req.query.page,
+    q: common.q, landlordId, buildingId, status, unitType, sort, page: req.query.page,
   });
-  const url = pageUrl({ q: common.q, landlord: landlordId, building: buildingId, status, type: unitType });
+  const url = pageUrl({ q: common.q, landlord: landlordId, building: buildingId, status, type: unitType, sort: sort === 'label' ? '' : sort });
+  const listQuery = Object.fromEntries(Object.entries({ q: common.q, landlord: landlordId, building: buildingId, status, type: unitType }).filter(([, v]) => v));
   return res.render('office/units/index', {
     ...common,
     ...result,
@@ -121,6 +123,9 @@ router.get('/office/units', requirePerm('units'), wrap(async (req, res) => {
     unitType,
     unitTypes: units.UNIT_TYPES,
     statusLabels: units.STATUS_LABELS,
+    sort,
+    listQuery,
+    bulkDone: req.query.bulk ? { changed: Number(req.query.changed) || 0, skipped: Number(req.query.skipped) || 0 } : null,
     filtered: Boolean(common.q || landlordId || buildingId || status || unitType),
     prevUrl: result.page > 1 ? url(result.page - 1) : null,
     nextUrl: result.page < result.pages ? url(result.page + 1) : null,
@@ -284,6 +289,23 @@ async function renderUnit(req, res, { status = 200, error = null } = {}) {
       && unit.contracts_count + unit.maintenance_count + unit.listings_count === 0,
   });
 }
+
+// Several units at once: vacant <-> maintenance only (rented is the contract system's).
+router.post('/office/units/bulk-status', requirePerm('units'), wrap(async (req, res) => {
+  const to = req.body.status === 'maintenance' ? 'maintenance' : req.body.status === 'vacant' ? 'vacant' : null;
+  const raw = [].concat(req.body.ids || []).slice(0, 50);
+  const ids = [...new Set(raw.map((v) => parseId(v)).filter(Boolean))];
+  if (!to || !ids.length) return res.redirect('/office/units');
+  const scoped = scopeToOffice(db.pool, req.office.id);
+  let changed = 0;
+  let skipped = 0;
+  for (const id of ids) {
+    const result = await unitStatus.changeStatusByHand(scoped, id, to, { actorId: req.user.id, ip: req.ip });
+    if (result === 'changed') changed += 1;
+    else skipped += 1;
+  }
+  return res.redirect(`/office/units?bulk=1&changed=${changed}&skipped=${skipped}`);
+}));
 
 router.get('/office/units/:id', requirePerm('units'), loadUnit, wrap((req, res) => renderUnit(req, res)));
 

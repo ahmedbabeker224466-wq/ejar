@@ -65,7 +65,7 @@ test.after(async () => {
   }
 });
 
-const itemCount = (html) => (html.match(/<li class="card item/g) || []).length;
+const itemCount = (html) => (html.match(/<a class="dtable__link"|<li class="card item/g) || []).length;
 const idFrom = (location, kind = 'units') => Number(new RegExp(`/office/${kind}/(\\d+)`).exec(location)[1]);
 
 async function usePlan(officeId, code) {

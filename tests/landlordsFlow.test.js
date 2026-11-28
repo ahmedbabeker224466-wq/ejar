@@ -59,7 +59,7 @@ test.after(async () => {
   }
 });
 
-const itemCount = (html) => (html.match(/<li class="card item/g) || []).length;
+const itemCount = (html) => (html.match(/<a class="dtable__link"/g) || []).length;
 const idFrom = (location) => Number(/\/office\/landlords\/(\d+)/.exec(location)[1]);
 
 async function activeInvites(landlordId) {
