@@ -67,10 +67,14 @@ test('office form: the licence numbers are required for a new office only', () =
   assert.equal(ok.values.rega_license, '12000012');
 });
 
-test('access: pending and rejected offices are locked before anything else', () => {
+test('access: a pending office uses its trial while it waits; a rejected one is locked', () => {
   const { officeAccess } = require('../services/offices');
   const live = { status: 'active' };
-  assert.equal(officeAccess({ ...live, verification: 'pending' }).reason, 'pending_review');
+  const pending = officeAccess({ ...live, verification: 'pending' });
+  assert.equal(pending.locked, false);
+  assert.equal(pending.pendingReview, true);
+  const expired = officeAccess({ status: 'trial', trial_ends_at: new Date(Date.now() - 1000), verification: 'pending' });
+  assert.equal(expired.reason, 'trial_expired', 'the trial still ends on its date while waiting');
   assert.equal(officeAccess({ ...live, verification: 'rejected' }).reason, 'rejected');
   assert.equal(officeAccess({ ...live, verification: 'approved' }).locked, false);
   assert.equal(officeAccess(live).locked, false, 'rows read without the column count as approved');
@@ -237,14 +241,13 @@ test('a new office needs its licence, waits for review, the admins are told; app
   const [[office]] = await db.pool.query('SELECT * FROM offices WHERE owner_id = (SELECT id FROM users WHERE phone = ?)', [phone(1)]);
   assert.equal(office.verification, 'pending');
   assert.ok(office.terms_accepted_at, 'the consent time is stored');
+  const trialAtSignup = new Date(office.trial_ends_at).getTime();
   const waiting = await http.request('/office', { cookie });
+  assert.equal(waiting.status, 200, 'the trial starts at once, before the review');
   assert.match(waiting.text, /href="\/office\/review\/edit"/, 'the owner can correct the details');
-  assert.doesNotMatch(waiting.text, /id="office-nav"/, 'no empty menu while waiting');
-
-  for (const path of ['/office', '/office/contracts', '/office/billing', '/office/settings']) {
-    const res = await http.request(path, { cookie });
-    assert.equal(res.status, 403, path);
-    assert.match(res.text, /طلبك قيد المراجعة/);
+  assert.match(waiting.text, /نراجع رخصة فال والسجل التجاري/, 'a banner says the review is running');
+  for (const path of ['/office/contracts', '/office/billing', '/office/settings']) {
+    assert.equal((await http.request(path, { cookie })).status, 200, path);
   }
 
   const [notes] = await db.pool.query("SELECT * FROM notifications WHERE user_id = ? AND kind = 'office_review' AND link = ?", [admin.id, `/admin/offices/${office.id}`]);
@@ -280,10 +283,8 @@ test('a new office needs its licence, waits for review, the admins are told; app
   const [[after]] = await db.pool.query('SELECT * FROM offices WHERE id = ?', [office.id]);
   assert.equal(after.verification, 'approved');
   assert.equal(after.verification_note, null);
-  const days = (new Date(after.trial_ends_at).getTime() - before) / 86400000;
-  assert.ok(days > 13.99 && days < 14.01, `the trial starts at approval (got ${days})`);
-  const [[sub]] = await db.pool.query("SELECT period_end FROM subscriptions WHERE office_id = ? AND status = 'trialing'", [office.id]);
-  assert.equal(new Date(sub.period_end).getTime(), new Date(after.trial_ends_at).getTime());
+  assert.equal(new Date(after.trial_ends_at).getTime(), trialAtSignup, 'approval keeps the trial that started at sign-up');
+  assert.ok(before > 0);
   assert.equal((await http.request('/office', { cookie })).status, 200, 'the office opens');
   await assert.rejects(officeReview.approve(db.pool, { officeId: office.id, adminId: admin.id, reason: 'x', ip: null }), /already_approved/);
 

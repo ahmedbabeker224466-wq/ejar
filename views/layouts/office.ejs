@@ -82,6 +82,11 @@
           <%= __(`انتهى اشتراك المكتب: الحساب في وضع القراءة فقط وسيتوقف بعد ${access.graceDaysLeft} يوم.`) %>
           <% if (can('billing')) { %><a href="/office/billing"><%= __("جدّد الاشتراك") %></a><% } %>
         </div>
+      <% } else if (access.pendingReview) { %>
+        <div class="office-banner office-banner--info" role="status">
+          <span><%= __("نراجع رخصة فال والسجل التجاري. استخدم المنصة كاملة خلال التجربة، وتظهر إعلاناتك وصفحة مكتبك للعامة بعد الاعتماد.") %></span>
+          <% if (can('billing')) { %><a href="/office/review/edit"><%= __("تعديل بيانات الرخصة") %></a><% } %>
+        </div>
       <% } else if (access.pastDue) { %>
         <div class="office-banner office-banner--danger" role="alert">
           <%= __("لم يُسدَّد اشتراك المكتب. سدّد الاشتراك حتى لا يتوقف الحساب.") %>

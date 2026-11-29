@@ -4,7 +4,9 @@
 // 'pending' and sees only the "under review" page (services/offices.js
 // officeAccess) until the platform admin compares its FAL licence and
 // commercial registration with the official inquiry service and approves or
-// rejects it. Approval starts the free trial on that day. Notifications carry
+// rejects it. The office uses its 14-day trial from sign-up while it waits
+// (owner's decision, Nov 2026); approval only opens the public pages and
+// buying a plan, it does not restart the trial. Notifications carry
 // the office name only, never the licence numbers.
 
 const { withTransaction } = require('./transaction');
@@ -53,25 +55,42 @@ async function lockOffice(conn, officeId) {
   return office;
 }
 
-/** Approves the office (from pending or rejected). The free trial starts now. */
+const WAITING_TRIAL_KEY = 'offices.trial_while_pending_v1';
+
+/**
+ * Migration (ensureSchema, once): offices that were waiting under the old rule
+ * (locked until approval, trial counted from approval) get a full 14-day trial
+ * from today, because under the new rule their trial is already running.
+ */
+async function freshTrialForWaiting(pool, now = new Date()) {
+  const [[done]] = await pool.query('SELECT setting_key FROM settings WHERE setting_key = ?', [WAITING_TRIAL_KEY]);
+  if (done) return 0;
+  const trialEnd = contractDates.trialEndsAt(now);
+  const [res] = await pool.query(
+    `UPDATE offices SET trial_ends_at = ?
+      WHERE verification = 'pending' AND status = 'trial' AND (trial_ends_at IS NULL OR trial_ends_at < ?)`,
+    [trialEnd, trialEnd],
+  );
+  await pool.query(
+    `UPDATE subscriptions s JOIN offices o ON o.id = s.office_id
+        SET s.period_end = o.trial_ends_at
+      WHERE o.verification = 'pending' AND o.status = 'trial' AND s.status = 'trialing'`,
+  );
+  await pool.query('INSERT IGNORE INTO settings (setting_key, setting_value) VALUES (?, ?)', [WAITING_TRIAL_KEY, now.toISOString()]);
+  return res.affectedRows;
+}
+
+/** Approves the office (from pending or rejected). The trial keeps its end date. */
 async function approve(pool, { officeId, adminId, reason, ip, now = new Date() }) {
   const office = await withTransaction(pool, async (conn) => {
     const row = await lockOffice(conn, officeId);
     if (row.verification === 'approved') throw new ReviewError('already_approved');
     const scoped = scopeToOffice(conn, row.id);
-    const trialEnd = contractDates.trialEndsAt(now);
     await conn.query(
-      `UPDATE offices SET verification = 'approved', verification_note = NULL, verified_at = ?, verified_by = ?,
-              trial_ends_at = IF(status = 'trial', ?, trial_ends_at)
+      `UPDATE offices SET verification = 'approved', verification_note = NULL, verified_at = ?, verified_by = ?
         WHERE id = ?`,
-      [now, adminId, trialEnd, row.id],
+      [now, adminId, row.id],
     );
-    if (row.status === 'trial') {
-      await scoped.query(
-        "UPDATE subscriptions SET period_start = ?, period_end = ? WHERE office_id = :office_id AND status = 'trialing'",
-        [now, trialEnd],
-      );
-    }
     await createAudit(conn).write(adminId, row.id, 'admin.office.verify', 'office', row.id,
       { verification: row.verification }, { verification: 'approved', reason }, ip);
     return row;
@@ -82,7 +101,7 @@ async function approve(pool, { officeId, adminId, reason, ip, now = new Date() }
       officeId: office.id,
       kind: 'office_verified',
       title: 'تمت الموافقة على مكتبك',
-      body: 'تحققنا من بيانات مكتبك، وأصبح حسابك جاهزاً. بدأت الآن تجربتك المجانية لمدة 14 يوماً.',
+      body: 'تحققنا من رخصة فال والسجل التجاري. أصبحت إعلاناتك وصفحة مكتبك ظاهرة للعامة، ويمكنك الاشتراك في أي باقة.',
       link: '/office',
       dedupeKey: `office_verified:o${office.id}:${now.getTime()}`,
       urgent: true,
@@ -158,4 +177,5 @@ async function reject(pool, { officeId, adminId, reason, ip, now = new Date() })
   return office;
 }
 
-module.exports = { FAL_INQUIRY_URL, ReviewError, notifyNewOffice, pendingCount, approve, reject, resubmit };
+module.exports = {
+  freshTrialForWaiting, FAL_INQUIRY_URL, ReviewError, notifyNewOffice, pendingCount, approve, reject, resubmit };

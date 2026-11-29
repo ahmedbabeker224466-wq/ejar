@@ -196,12 +196,15 @@ test('register end to end: new phone -> code -> /office/new -> office, owner, me
   assert.equal(audits.length, 1);
   assert.equal(audits[0].actor_id, user.id);
 
-  // A new office waits for the licence check: every office page shows the review page.
+  // A new office uses its trial at once while the licence check runs.
   assert.equal(office.verification, 'pending');
   const waiting = await request('/office', { cookie });
-  assert.equal(waiting.status, 403);
-  assert.match(waiting.text, /طلبك قيد المراجعة/);
-  assert.equal((await request('/office/billing', { cookie })).status, 403, 'billing waits too');
+  assert.equal(waiting.status, 200);
+  assert.match(waiting.text, /نراجع رخصة فال والسجل التجاري/);
+  const [[paid]] = await db.pool.query('SELECT id FROM plans WHERE is_active = 1 AND is_public = 1 AND price_monthly > 0 ORDER BY price_monthly LIMIT 1');
+  const buy = await request('/office/billing/orders', { cookie, method: 'POST', form: { plan: String(paid.id), interval: 'monthly', method: 'bank_transfer' } });
+  assert.match(buy.text, /يمكنك الاشتراك بعد اعتماد مكتبك/);
+  assert.notEqual(buy.status, 302, 'buying a plan waits for the approval');
   await require('../services/officeReview').approve(db.pool, { officeId: office.id, adminId: null, reason: 'test', ip: null });
 
   const home = await request('/office', { cookie });

@@ -1202,3 +1202,5 @@ body.office-body span.pay-tile--tenant_reported { background: #fff6ea; color: #8
   body.portal-body .dtable td.dtable__actions .btn { flex: 1; justify-content: center; }
   body.portal-body .pt-chip { white-space: nowrap; display: inline-block; margin-block: 2px; }
 }
+body.office-body .office-banner--info { border-color: #c9d8f8; background: #eaf1ff; color: #1a3e8f; }
+body.office-body .office-banner--info a { background: var(--ui-blue); }

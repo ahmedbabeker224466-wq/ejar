@@ -193,8 +193,9 @@ async function createOffice(pool, { userId, fields, ip, termsAccepted = false, n
  */
 function officeAccess(office, now = new Date()) {
   const result = { locked: false, reason: null, pastDue: false, onTrial: false, trialDaysLeft: null };
-  // A new office waits for the platform admin to check its licence first.
-  if (office.verification === 'pending') return { ...result, locked: true, reason: 'pending_review' };
+  // A new office uses its free trial at once while the platform admin checks
+  // its licence (owner's decision, Nov 2026); public pages wait for approval.
+  if (office.verification === 'pending') result.pendingReview = true;
   if (office.verification === 'rejected') return { ...result, locked: true, reason: 'rejected' };
   if (office.status === 'suspended') return { ...result, locked: true, reason: 'suspended' };
   if (office.status === 'trial') {

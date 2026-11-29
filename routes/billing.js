@@ -181,6 +181,9 @@ const orderLimit = rateLimit({
 office.post('/office/billing/orders', billingGuard, orderLimit, wrap(async (req, res) => {
   const { plan, interval } = await pickPlan(req.body);
   if (!plan) return res.redirect('/office/billing');
+  if (req.office.verification !== 'approved') {
+    return renderCheckout(req, res, { plan, interval, promoCode: '', error: 'يمكنك الاشتراك بعد اعتماد مكتبك. نراجع رخصة فال والسجل التجاري خلال فترة التجربة.', status: 409 });
+  }
   const method = req.body.method === 'bank_transfer' ? 'bank_transfer' : 'moyasar';
   const promoCode = String(req.body.promo || '').slice(0, 40);
   if (method === 'moyasar' && !moyasar.config().enabled) {
