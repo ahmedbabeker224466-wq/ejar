@@ -1,0 +1,8 @@
+<%# City row with landmark photos. Locals: current (selected city or ''). %>
+<% const cityPics = [['الرياض', 'riyadh'], ['جدة', 'jeddah'], ['مكة المكرمة', 'makkah'], ['المدينة المنورة', 'madinah'], ['الدمام', 'dammam'], ['الخبر', 'khobar'], ['أبها', 'abha'], ['الطائف', 'taif']]; %>
+<nav class="city-circles" aria-label="<%= __("المدن") %>">
+  <% cityPics.forEach(function (c) { %><a href="/listings?city=<%= encodeURIComponent(c[0]) %>" class="city-circle<%= __(locals.current === c[0] ? ' is-on' : '') %>"<%- locals.current === c[0] ? ' aria-current="true"' : '' %>>
+    <img src="/img/cities/<%= __(c[1]) %>.webp" alt="" width="120" height="120" loading="lazy" decoding="async">
+    <span><%= __(c[0]) %></span>
+  </a><% }) %>
+</nav>

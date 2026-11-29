@@ -1,5 +1,11 @@
 <% const check = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>'; const li = (k) => t(k) ? '<li>' + check + __(t(k)) + '</li>' : ''; %>
-<section class="mk-hero" aria-labelledby="hero-title">
+<section class="mk-hero mk-hero--video" aria-labelledby="hero-title">
+  <div class="mk-hero__media" aria-hidden="true">
+    <video class="mk-hero__video" muted loop playsinline preload="none" poster="/img/site/hero-poster.webp" data-hero-video>
+      <source data-src="/video/hero.webm" type="video/webm">
+      <source data-src="/video/hero.mp4" type="video/mp4">
+    </video>
+  </div>
   <div class="mk-wrap mk-hero__inner">
     <h1 id="hero-title"><%= __(t('hero.title')) %></h1>
     <p class="mk-hero__lead"><%= __(t('hero.lead')) %></p>
@@ -198,3 +204,4 @@
     </div>
   </div>
 </section>
+<script src="<%= assetUrl('/js/heroVideo.js') %>" defer></script>

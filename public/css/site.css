@@ -710,3 +710,14 @@ textarea.mk-input { min-height: 150px; resize: vertical; }
 .mk-units p { margin: 0; color: var(--mk-muted, #4b5565); }
 @media (max-width: 900px) { .mk-units { grid-template-columns: 1fr 1fr; } .mk-units li:last-child { grid-column: 1 / -1; } .mk-units li:last-child img { aspect-ratio: 16 / 7; } }
 @media (max-width: 600px) { .mk-units { grid-template-columns: 1fr; gap: 16px; } .mk-units li:last-child img { aspect-ratio: 3 / 2; } }
+
+/* Home hero background video (blue band replaced by footage + overlay) */
+.mk-hero--video { background: linear-gradient(180deg, #13306e 0%, #13306e 58%, #f4f7fd 58%); }
+.mk-hero__media { position: absolute; inset-inline: 0; top: 0; height: 58%; overflow: hidden; background: #13306e url('/img/site/hero-poster.webp') center / cover no-repeat; }
+.mk-hero__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mk-hero__media::after { content: ''; position: absolute; inset: 0; background: rgba(12, 30, 80, .62); }
+.mk-hero--video h1, .mk-hero--video .mk-hero__lead { text-shadow: 0 1px 12px rgba(0, 0, 0, .25); }
+@media (max-width: 760px) {
+  .mk-hero--video { background: linear-gradient(180deg, #13306e 0%, #13306e 70%, #f4f7fd 70%); }
+  .mk-hero__media { height: 70%; }
+}
