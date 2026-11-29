@@ -1,0 +1,22 @@
+<%# Installed app and push on this device (public/js/pwa.js shows the right buttons). %>
+<section class="card device-card" data-device <%- locals.optional ? 'data-device-optional' : '' %> hidden>
+  <div class="device-card__head">
+    <img src="/img/app-192.png" alt="" width="48" height="48">
+    <div>
+      <h2><%= __("ميعاد على جوالك") %></h2>
+      <p class="muted"><%= __("ثبّته على الشاشة الرئيسية وفعّل الإشعارات، فيصلك التذكير بالموعد والدفعة فوراً.") %></p>
+    </div>
+  </div>
+  <div class="device-card__actions">
+    <button type="button" class="btn btn--success" data-install hidden><%= __("تثبيت التطبيق") %></button>
+    <button type="button" class="btn btn--success" data-push-enable hidden><%= __("تفعيل الإشعارات") %></button>
+    <button type="button" class="btn btn--secondary" data-push-test hidden><%= __("إرسال إشعار تجريبي") %></button>
+    <button type="button" class="btn btn--danger" data-push-disable hidden><%= __("إيقاف الإشعارات") %></button>
+  </div>
+  <ol class="device-card__ios" data-install-ios hidden>
+    <li><%= __("افتح هذه الصفحة في Safari واضغط زر المشاركة أسفل الشاشة.") %></li>
+    <li><%= __("اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».") %></li>
+    <li><%= __("افتح ميعاد من الشاشة الرئيسية، ثم اضغط «تفعيل الإشعارات».") %></li>
+  </ol>
+  <p class="device-card__status" data-device-status role="status"><% if (locals.devices) { %><%= __(lang === 'en' ? `Notifications are on for ${devices} device(s).` : `الإشعارات مفعّلة على ${devices} من أجهزتك.`) %><% } %></p>
+</section>

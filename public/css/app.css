@@ -1204,3 +1204,20 @@ body.office-body span.pay-tile--tenant_reported { background: #fff6ea; color: #8
 }
 body.office-body .office-banner--info { border-color: #c9d8f8; background: #eaf1ff; color: #1a3e8f; }
 body.office-body .office-banner--info a { background: var(--ui-blue); }
+body.office-body .new-unit { margin-top: 10px; padding: 14px; border: 1px dashed var(--ui-line); border-radius: 12px; background: #fafbfc; }
+body.office-body .new-unit[hidden] { display: none; }
+
+/* Installed app and push on this device */
+body.office-body .device-card[hidden] { display: none; }
+body.office-body .device-card__head { display: flex; gap: 14px; align-items: center; }
+body.office-body .device-card__head img { flex: none; border-radius: 12px; border: 1px solid var(--ui-line); }
+body.office-body .device-card__head h2 { margin: 0 0 2px; font-size: 1.05rem; }
+body.office-body .device-card__head p { margin: 0; }
+body.office-body .device-card__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+body.office-body .device-card__actions .btn[hidden] { display: none; }
+body.office-body .device-card__ios { margin: 14px 0 0; padding-inline-start: 22px; color: var(--ui-ink-2); }
+body.office-body .device-card__ios[hidden] { display: none; }
+body.office-body .device-card__ios li { margin-bottom: 4px; }
+body.office-body .device-card__status { margin: 10px 0 0; font-size: .9rem; color: var(--ui-ink-2); }
+body.office-body .device-card__status:empty { display: none; }
+@media (max-width: 760px) { body.office-body .device-card__actions .btn { flex: 1 1 100%; justify-content: center; min-height: 46px; } }

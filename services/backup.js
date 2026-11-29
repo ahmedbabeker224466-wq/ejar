@@ -13,6 +13,7 @@
 // The SQL inside has one statement per line (string values are escaped, so a
 // value never contains a raw line break) and ends with row counts for checking.
 
+const offsite = require('./offsiteBackup');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -395,6 +396,23 @@ async function notifyFailure(pool, now, code) {
   }
 }
 
+async function notifyOffsiteFailure(pool, now, code) {
+  try {
+    const { notifyPlatformAdmins } = require('./platformNotify');
+    await notifyPlatformAdmins(pool, {
+      kind: 'backup_failed',
+      title: 'لم تُرفع النسخة إلى التخزين الخارجي',
+      body: `النسخة محفوظة على الخادم، لكن رفعها إلى التخزين الخارجي فشل (رمز الخطأ: ${code}). راجع صفحة التشغيل.`,
+      link: '/admin/ops#offsite',
+      dedupeKey: `backup_offsite_failed:${dates.riyadhDate(now)}`,
+      urgent: true,
+      now,
+    });
+  } catch (err) {
+    logger.error(`Off-site failure notice failed: ${codeOf(err)}`);
+  }
+}
+
 /** POSTs a small JSON for monitoring (never the file). Never throws. */
 async function pingWebhook(env, payload) {
   const url = (env.BACKUP_WEBHOOK_URL || '').trim();
@@ -449,8 +467,19 @@ async function runBackup({ pool = db.pool, now = new Date(), env = process.env, 
     } catch (err) {
       logger.error(`Backup retention failed: ${codeOf(err)}`);
     }
-    await pingWebhook(env, { ok: true, size: result.size, sha256: result.sha256, filename, at: now.toISOString() });
-    return { id, filename, size: result.size, sha256: result.sha256, tables: result.tables };
+    let offsiteResult = null;
+    try {
+      const up = await offsite.uploadFile(pool, final, { sha256Hex: result.sha256, now });
+      if (up.error !== 'not_configured') {
+        offsiteResult = up;
+        await pool.query('UPDATE backups SET offsite_status = ?, offsite_error = ? WHERE id = ?', [up.ok ? 'ok' : 'failed', up.ok ? null : up.error, id]);
+        if (!up.ok) await notifyOffsiteFailure(pool, now, up.error);
+      }
+    } catch (err) {
+      logger.error(`Off-site upload crashed: ${codeOf(err)}`);
+    }
+    await pingWebhook(env, { ok: true, size: result.size, sha256: result.sha256, filename, at: now.toISOString(), ...(offsiteResult ? { offsite: offsiteResult.ok } : {}) });
+    return { id, filename, size: result.size, sha256: result.sha256, tables: result.tables, offsite: offsiteResult };
   } catch (err) {
     const code = codeOf(err);
     if (tmp) {
@@ -471,7 +500,7 @@ async function runBackup({ pool = db.pool, now = new Date(), env = process.env, 
 /** The newest backups for the admin page (no paths, no secrets). */
 async function listBackups(pool = db.pool, limit = 30) {
   const [rows] = await pool.query(
-    'SELECT id, filename, size_bytes, sha256, tables_count, trigger_kind, status, error_code, created_at FROM backups ORDER BY id DESC LIMIT ?',
+    'SELECT id, filename, size_bytes, sha256, tables_count, trigger_kind, status, error_code, offsite_status, offsite_error, created_at FROM backups ORDER BY id DESC LIMIT ?',
     [limit],
   );
   return rows;

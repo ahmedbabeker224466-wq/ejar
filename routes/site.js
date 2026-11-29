@@ -78,18 +78,9 @@ router.get(['/', '/offices'], wrap(async (req, res) => {
     jsonLd: homeJsonLd(req, t),
     path: '/',
   });
-  // The home page puts public listings first (owner's request, Nov 2026); the office
-  // marketing page stays on /offices and takes over the home page while nothing is published.
-  const onHome = req.path !== '/offices';
-  const showcase = await listings.publicShowcase(db.pool, { limit: onHome ? 12 : 10, cities: onHome ? 3 : 0, themed: onHome }).catch(() => null);
-  if (onHome && showcase && showcase.total) {
-    return res.render('site/home-listings', {
-      ...shared(),
-      showcase,
-      displayTitle: listings.displayTitle, discountPercent: listings.discountPercent, types: listings.TYPE_LABELS, fmt: money.formatHalalas, icon: listingIcons.icon,
-      layout: 'layouts/site', mkStd: false, title: t('brand'), metaTitle: t('meta.homeTitle'),
-    });
-  }
+  // The home page speaks to offices first (owner's decision, Nov 2026 review); public
+  // listings live on /listings and show here only once there are enough of them.
+  const showcase = await listings.publicShowcase(db.pool, { limit: 10, cities: 0, themed: false }).catch(() => null);
   return res.render('site/landing', {
     ...shared(),
     showcase,

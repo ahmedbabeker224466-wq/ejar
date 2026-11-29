@@ -15,7 +15,7 @@
     <div class="flash flash--danger" role="alert"><%= __(limit) %> <a href="/office/billing"><%= __("الاشتراك والباقات") %></a></div>
   <% } else if (Object.keys(errors).length) { %>
     <div class="flash flash--danger" role="alert">
-      <% const general = Object.entries(errors).filter(([k]) => !['landlord_id','unit_id','contract_number','tenant_label','start_date','end_date','annual_rent','payment_frequency','deposit','commission','city','ack_warnings'].includes(k)); %>
+      <% const general = Object.entries(errors).filter(([k]) => !['landlord_id','unit_id','new_unit_label','contract_number','tenant_label','start_date','end_date','annual_rent','payment_frequency','deposit','commission','city','ack_warnings'].includes(k)); %>
       <%= __(general.length ? general.map(([, m]) => m).join(' ') : __('راجع الحقول المظللة بالأحمر.')) %>
     </div>
   <% } %>
@@ -40,7 +40,8 @@
         <% if (errors.landlord_id) { %><p class="field-error"><%= __(errors.landlord_id) %></p><% } %>
       </div>
       <div class="field">
-        <label for="unit_id"><%= __("الوحدة (الشاغرة فقط)") %></label>
+        <label for="unit_id"><%= __("الوحدة") %></label>
+        <% const isNew = values.unit_id === 'new' || !units.length; %>
         <select id="unit_id" name="unit_id" class="select" required data-building-select <%- errors.unit_id ? 'aria-invalid="true"' : '' %>>
           <option value=""><%= __("اختر الوحدة") %></option>
           <% landlords.forEach(function (l) { const mine = units.filter((u) => u.landlord_id === l.id); if (!mine.length) return; %>
@@ -48,9 +49,26 @@
               <% mine.forEach(function (u) { %><option value="<%= __(u.id) %>" data-landlord="<%= __(u.landlord_id) %>" data-city="<%= __(u.city) %>" <%= __(values.unit_id === u.id ? 'selected' : '') %>><%= __(u.label) %></option><% }) %>
             </optgroup>
           <% }) %>
+          <option value="new" data-keep <%= isNew ? 'selected' : '' %>><%= __("+ وحدة جديدة لهذا المالك") %></option>
         </select>
+        <p class="field-hint"><%= __("الوحدات الشاغرة فقط. إن لم تكن الوحدة مضافة فاختر «وحدة جديدة»، وتُحفظ مع العقد.") %></p>
         <% if (errors.unit_id) { %><p class="field-error"><%= __(errors.unit_id) %></p><% } %>
-        <% if (!units.length) { %><div class="empty-note"><p><%= __("لا توجد وحدة شاغرة الآن. العقد يُربط بوحدة شاغرة، فأضف الوحدة أولاً ثم عد إلى هنا.") %></p><a href="/office/units/new" class="btn btn--primary"><%= __("إضافة وحدة") %></a></div><% } %>
+        <div class="new-unit" data-new-unit-box <%- isNew ? '' : 'hidden' %>>
+          <div class="form-grid">
+            <div class="field">
+              <label for="new_unit_label"><%= __("اسم الوحدة") %></label>
+              <input id="new_unit_label" name="new_unit_label" class="input" type="text" maxlength="120" placeholder="<%= __("مثل: شقة 3") %>" value="<%= __(values.new_unit_label || '') %>" <%- isNew ? '' : 'disabled' %> <%- errors.new_unit_label ? 'aria-invalid="true"' : '' %>>
+              <% if (errors.new_unit_label) { %><p class="field-error"><%= __(errors.new_unit_label) %></p><% } %>
+            </div>
+            <div class="field">
+              <label for="new_unit_type"><%= __("نوع الوحدة") %></label>
+              <select id="new_unit_type" name="new_unit_type" class="select" <%- isNew ? '' : 'disabled' %>>
+                <% Object.entries(unitTypes).forEach(function ([k, label]) { %><option value="<%= k %>" <%= (values.new_unit_type || 'apartment') === k ? 'selected' : '' %>><%= __(label) %></option><% }) %>
+              </select>
+            </div>
+          </div>
+          <p class="field-hint"><%= __("تُضاف الوحدة شاغرة للمالك المختار، وتكمل بقية تفاصيلها لاحقاً من صفحة الوحدة.") %></p>
+        </div>
       </div>
       <div class="field">
         <label for="tenant_label"><%= __("اسم مختصر للمستأجر") %> <span class="muted">(<%= __("اختياري)") %></span></label>

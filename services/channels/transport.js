@@ -29,6 +29,14 @@ async function postJson(url, payload, { headers = {}, timeoutMs = TIMEOUT_MS } =
   return { ...res, json: res && res.body ? parseJson(res.body) : null };
 }
 
+/** POST of raw bytes (Web Push), same door, same mocks. */
+async function postBytes(url, bytes, { headers = {}, timeoutMs = TIMEOUT_MS } = {}) {
+  const options = { headers, body: bytes, timeoutMs };
+  if (mock) return mock(url, options);
+  if (inTests()) return { error: 'network_disabled_in_tests' };
+  return httpsPost(url, options);
+}
+
 /**
  * A provider reply as { ok } or { ok: false, error, retryable }. Network
  * errors, timeouts, 429 and 5xx are worth retrying; other answers are not.
@@ -42,4 +50,4 @@ function outcome(res) {
   return { ok: false, error: `http_${res.status}`, retryable: res.status === 429 || res.status >= 500 };
 }
 
-module.exports = { postJson, outcome, setMock, inTests, TIMEOUT_MS };
+module.exports = { postJson, postBytes, outcome, setMock, inTests, TIMEOUT_MS };

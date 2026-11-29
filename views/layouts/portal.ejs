@@ -13,6 +13,12 @@
   <link rel="stylesheet" href="<%= assetUrl('/css/main.css') %>">
   <link rel="stylesheet" href="<%= assetUrl('/css/app.css') %>">
   <script src="<%= assetUrl('/js/office.js') %>" defer></script>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ميعاد">
+  <script src="<%= assetUrl('/js/pwa.js') %>" defer></script>
   <script src="<%= assetUrl('/js/date-field.js') %>" defer></script>
 </head>
 <%# Shell for the landlord and tenant areas: the same look as the office panel, with the area's own menu. %>

@@ -13,6 +13,7 @@ const contacts = require('../services/contacts');
 const channelSettings = require('../services/channelSettings');
 const telegram = require('../services/channels/telegram');
 const otp = require('../services/otp');
+const webPush = require('../services/webPush');
 const { parseId } = require('../services/landlords');
 const { riyadhNow } = require('../utils/time');
 const logger = require('../utils/logger');
@@ -165,10 +166,41 @@ async function renderSettings(req, res, { status = 200, errors = {}, values = nu
     whatsappStep: whatsappStep || undefined,
     message: message || DONE[req.query.done] || null,
     home: auth.homeFor(req.user.role),
+    pushDevices: await webPush.deviceCount(db.pool, req.user.id),
   });
 }
 
 router.get('/settings/notifications', signedIn, wrap((req, res) => renderSettings(req, res)));
+
+// ------------------------------------------------------------ installed app and push
+
+// The installed app opens here: the person's own area, or the sign-in page.
+router.get('/app', (req, res) => res.redirect(req.user ? auth.homeFor(req.user.role) : '/login'));
+
+const pushAuth = [requireAuth, requirePerm('settings.basic'), noStore];
+const pushLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, keyFor: (req) => `push:${req.user.id}`, onLimit: (req, res) => res.status(429).json({ ok: false }) });
+const pushTestLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 5, keyFor: (req) => `push-test:${req.user.id}`, onLimit: (req, res) => res.status(429).json({ ok: false, error: 'rate_limited' }) });
+
+router.get('/push/key', pushAuth, wrap(async (req, res) => res.json({ key: (await webPush.vapidKeys(db.pool)).publicKey })));
+
+router.post('/push/subscribe', pushAuth, pushLimit, wrap(async (req, res) => {
+  const checked = webPush.checkSubscription(req.body || {});
+  if (!checked.ok) return res.status(422).json({ ok: false });
+  await webPush.subscribe(db.pool, req.user.id, checked.sub, req.get('user-agent'));
+  return res.json({ ok: true, devices: await webPush.deviceCount(db.pool, req.user.id) });
+}));
+
+router.post('/push/unsubscribe', pushAuth, pushLimit, wrap(async (req, res) => {
+  await webPush.unsubscribe(db.pool, req.user.id, req.body && req.body.endpoint);
+  return res.json({ ok: true, devices: await webPush.deviceCount(db.pool, req.user.id) });
+}));
+
+router.post('/push/test', pushAuth, pushTestLimit, wrap(async (req, res) => {
+  const result = await webPush.sendToUser(db.pool, req.user.id, {
+    title: 'ميعاد', body: 'وصلت الإشعارات إلى هذا الجهاز. ستصلك هنا التذكيرات المهمة.', link: '/notifications', urgent: true,
+  });
+  return res.json({ ok: Boolean(result.ok), error: result.ok ? null : result.error });
+}));
 
 const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,180}\.[A-Za-z]{2,}$/;
 

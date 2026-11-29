@@ -239,3 +239,22 @@ test('guide: every section has its picture, the PDF exists, and the page opens f
   assert.match(page.text, /ربط الدومين/);
   assert.match(page.text, /href="\/docs\/mi3aad-office-guide\.pdf"/);
 });
+
+test('contract form: "new unit" creates the unit with the contract, inside the plan limit', { skip }, async () => {
+  const a = await fx.office(10, 'تجربة-وحدة-مع-العقد', { units: 0 });
+  const form = {
+    landlord_id: String(a.landlordId), unit_id: 'new', new_unit_label: 'شقة 7', new_unit_type: 'apartment',
+    start_date: '2026-12-01', end_date: '2027-11-30', annual_rent: '30000', payment_frequency: 'quarterly', city: 'الرياض', ack_warnings: '1',
+  };
+  const missing = await http.request('/office/contracts', { method: 'POST', cookie: a.cookie, form: { ...form, new_unit_label: '' } });
+  assert.equal(missing.status, 422);
+  assert.match(missing.text, /اكتب اسم الوحدة/);
+  const made = await http.request('/office/contracts', { method: 'POST', cookie: a.cookie, form });
+  assert.equal(made.status, 302, made.text.slice(0, 300));
+  const [[unit]] = await db.pool.query("SELECT id, landlord_id, unit_type FROM units WHERE office_id = ? AND label = 'شقة 7'", [a.office.id]);
+  assert.equal(Number(unit.landlord_id), Number(a.landlordId));
+  const [[contract]] = await db.pool.query('SELECT unit_id FROM contracts WHERE office_id = ? ORDER BY id DESC LIMIT 1', [a.office.id]);
+  assert.equal(Number(contract.unit_id), Number(unit.id));
+  const [[audit]] = await db.pool.query("SELECT after_json FROM audit_logs WHERE office_id = ? AND action = 'unit.create' ORDER BY id DESC LIMIT 1", [a.office.id]);
+  assert.match(JSON.stringify(audit.after_json), /contract_form/);
+});

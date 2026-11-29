@@ -103,7 +103,7 @@ const TABLES = [
 
   table('notification_prefs', [
     `user_id ${REF} NOT NULL`,
-    "channel ENUM('site','email','whatsapp','telegram') NOT NULL",
+    "channel ENUM('site','email','whatsapp','telegram','push') NOT NULL",
     'event_type VARCHAR(50) NOT NULL',
     'enabled TINYINT(1) NOT NULL DEFAULT 1',
     // Quiet hours ('HH:MM', Asia/Riyadh) live on the user's ('site', 'all') row.
@@ -893,7 +893,7 @@ const TABLES = [
   table('delivery_log', [
     `notification_id ${REF} NOT NULL`,
     `office_id ${REF} NULL`,
-    "channel ENUM('email','whatsapp','telegram') NOT NULL",
+    "channel ENUM('email','whatsapp','telegram','push') NOT NULL",
     "status ENUM('pending','sent','failed','skipped') NOT NULL DEFAULT 'pending'",
     'error_code VARCHAR(40) NULL',
     'attempts TINYINT UNSIGNED NOT NULL DEFAULT 0',
@@ -947,6 +947,23 @@ const TABLES = [
     'UNIQUE KEY uq_user_contacts_user (user_id)',
     'KEY idx_user_contacts_tg_code (telegram_code_hash)',
     fk('user_contacts', 'user_id', 'users', 'CASCADE'),
+  ]),
+
+  // A person's devices for push notifications (Web Push). One user, never an
+  // office: the endpoint comes from a known push service and is stored with
+  // its two public keys; nothing else about the device beyond a short label.
+  table('push_subscriptions', [
+    `user_id ${REF} NOT NULL`,
+    'endpoint_hash CHAR(64) NOT NULL',
+    'endpoint VARCHAR(1000) NOT NULL',
+    'p256dh VARCHAR(100) NOT NULL',
+    'auth VARCHAR(40) NOT NULL',
+    'device VARCHAR(40) NULL',
+    'failures TINYINT UNSIGNED NOT NULL DEFAULT 0',
+    'last_ok_at DATETIME NULL',
+    'UNIQUE KEY uq_push_subscriptions_endpoint (endpoint_hash)',
+    'KEY idx_push_subscriptions_user (user_id)',
+    fk('push_subscriptions', 'user_id', 'users', 'CASCADE'),
   ]),
 
   table('notification_log', [
@@ -1274,6 +1291,9 @@ const COLUMN_ADDITIONS = [
   { table: 'backups', column: 'tables_count', definition: 'INT UNSIGNED NULL AFTER sha256' },
   { table: 'backups', column: 'trigger_kind', definition: "ENUM('scheduled','manual') NOT NULL DEFAULT 'scheduled' AFTER tables_count" },
   { table: 'backups', column: 'error_code', definition: 'VARCHAR(60) NULL AFTER error' },
+  // Off-site copy (Nov 2026): uploaded, failed (short code) or NULL when not set up.
+  { table: 'backups', column: 'offsite_status', definition: "ENUM('ok','failed') NULL AFTER error_code" },
+  { table: 'backups', column: 'offsite_error', definition: 'VARCHAR(40) NULL AFTER offsite_status' },
   { table: 'users', column: 'twofa_backup_codes', definition: 'JSON NULL AFTER twofa_enabled' },
   { table: 'otp_codes', column: 'ip', definition: 'VARCHAR(45) NULL AFTER consumed_at' },
   { table: 'invites', column: 'revoked_at', definition: 'DATETIME NULL AFTER used_at' },
@@ -1350,6 +1370,9 @@ const COLUMN_ADDITIONS = [
 // ENUM values added after a table first shipped: MODIFY COLUMN runs only when
 // the value is missing from the column type (safe to repeat, never drops data).
 const ENUM_ADDITIONS = [
+  // Push notifications to a person's devices (Nov 2026).
+  { table: 'delivery_log', column: 'channel', value: 'push', definition: "ENUM('email','whatsapp','telegram','push') NOT NULL" },
+  { table: 'notification_prefs', column: 'channel', value: 'push', definition: "ENUM('site','email','whatsapp','telegram','push') NOT NULL" },
   // Platform staff: limited admin accounts managed by the platform admin (Nov 2026).
   {
     table: 'users',

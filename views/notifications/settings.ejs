@@ -25,6 +25,7 @@
       <label class="check"><input type="checkbox" name="email" value="1" <%= __(values.channels.email ? 'checked' : '') %>> <%= __("البريد الإلكتروني") %></label>
       <label class="check"><input type="checkbox" name="whatsapp" value="1" <%= __(values.channels.whatsapp ? 'checked' : '') %>> <%= __("واتساب") %></label>
       <label class="check"><input type="checkbox" name="telegram" value="1" <%= __(values.channels.telegram ? 'checked' : '') %>> <%= __("تيليجرام") %></label>
+      <label class="check"><input type="checkbox" name="push" value="1" <%= __(values.channels.push ? 'checked' : '') %>> <%= __("إشعارات الجوال والمتصفح") %></label>
     </fieldset>
     <div class="field">
       <label for="email"><%= __("البريد الإلكتروني (اختياري)") %></label>
@@ -53,6 +54,8 @@
     <button type="submit" class="btn btn--primary btn--block btn--large"><%= __("حفظ") %></button>
   </form>
 </section>
+
+<div id="device"><%- include('../partials/device-card', { devices: locals.pushDevices || 0 }) %></div>
 
 <section class="card form-card" id="whatsapp">
   <h2><%= __("رقم واتساب") %></h2>

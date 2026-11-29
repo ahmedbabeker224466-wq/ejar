@@ -31,7 +31,7 @@ const AUTO_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 const MOUNTED = [
   'about', 'admin', 'blog', 'contact', 'cron', 'disclaimer', 'features', 'health', 'healthz', 'join', 'landlord',
   'listings', 'login', 'logout', 'logout-all', 'maintenance', 'notifications', 'office', 'offices', 'platform', 'pricing',
-  'privacy', 'register', 'robots', 'settings', 'sitemap', 'tenant', 'terms', 'webhooks', 'css', 'js',
+  'privacy', 'register', 'robots', 'settings', 'sitemap', 'tenant', 'terms', 'webhooks', 'css', 'js', 'app', 'push', 'sw', 'manifest',
 ];
 const FIXED = [
   'admin', 'office', 'platform', 'login', 'logout', 'join', 'health', 'api', 'static', 'public', 'listings', 'blog',

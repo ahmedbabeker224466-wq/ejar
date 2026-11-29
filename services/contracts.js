@@ -15,6 +15,7 @@
 // Privacy: tenant_label is a nickname. Events and audit rows never contain
 // the rent amount, the tenant label, the termination reason or notes.
 
+const units = require('./units');
 const engine = require('./contractEngine');
 const { scopeToOffice } = require('./scopeToOffice');
 const { createAudit } = require('./audit');
@@ -98,8 +99,15 @@ function validateContractFields(body = {}) {
 
   values.landlord_id = parseId(body.landlord_id);
   if (!values.landlord_id) errors.landlord_id = 'اختر المالك.';
-  values.unit_id = parseId(body.unit_id);
-  if (!values.unit_id) errors.unit_id = 'اختر الوحدة.';
+  // "new": the unit is created with the contract, in the same transaction.
+  if (body.unit_id === 'new') {
+    values.unit_id = null;
+    values.new_unit = { label: clean(body.new_unit_label, 200).replace(/\s+/g, ' '), unit_type: String(body.new_unit_type || 'apartment') };
+    if (values.new_unit.label.length < 1 || values.new_unit.label.length > 120) errors.new_unit_label = 'اكتب اسم الوحدة، مثل "شقة 3".';
+  } else {
+    values.unit_id = parseId(body.unit_id);
+    if (!values.unit_id) errors.unit_id = 'اختر الوحدة.';
+  }
 
   values.contract_number = clean(body.contract_number, 100) || null;
   if (values.contract_number && (values.contract_number.length > 40 || !/^[A-Za-z0-9\-/ ]+$/.test(values.contract_number))) {
@@ -311,6 +319,16 @@ async function createContract(pool, officeId, { fields, actorId, ip, today }) {
       'SELECT id, is_active FROM landlords WHERE id = ? AND office_id = :office_id',
       [fields.landlord_id],
     );
+    if (fields.new_unit) {
+      // The office row is already locked by contractUsage; the unit limit is counted the same way.
+      const made = await units.createUnitInTransaction(scoped, officeId, {
+        body: { landlord_id: fields.landlord_id, label: fields.new_unit.label, unit_type: fields.new_unit.unit_type, city: fields.city },
+        actorId, ip,
+      });
+      if (made.limit) return { ok: false, status: 409, limit: made.limit };
+      if (!made.ok) return { ok: false, status: 422, errors: { new_unit_label: Object.values(made.errors || {})[0] || 'تحقق من بيانات الوحدة.' } };
+      fields = { ...fields, unit_id: made.id };
+    }
     const unit = await lockUnit(scoped, fields.unit_id);
     if (!landlord || !unit) return { ok: false, status: 404 };
     if (!landlord.is_active) return { ok: false, status: 422, errors: { landlord_id: 'المالك موقوف. أعد تفعيله أولاً.' } };

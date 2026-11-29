@@ -5,7 +5,7 @@
 // and the short error code stored in delivery_log; output never contains a
 // token, an address or a provider reply. Pure, no database.
 
-const CHANNEL_LABELS = Object.freeze({ email: 'البريد الإلكتروني', whatsapp: 'واتساب', telegram: 'تيليجرام' });
+const CHANNEL_LABELS = Object.freeze({ email: 'البريد الإلكتروني', whatsapp: 'واتساب', telegram: 'تيليجرام', push: 'إشعارات الجوال' });
 
 // "Not sent because something is not set up" (status skipped).
 const NOT_CONFIGURED = {
@@ -18,6 +18,7 @@ const NOT_CONFIGURED = {
     telegram: 'لم يربط المستلم محادثته في تيليجرام بعد.',
   }[ch] || 'لا يوجد عنوان للمستلم في هذه القناة.'),
   opted_out: () => 'المستلم أوقف هذه القناة في إعدادات إشعاراته.',
+  no_device: () => 'لم يفعّل المستلم الإشعارات على أي جهاز.',
   user_inactive: () => 'حساب المستلم موقوف.',
   unknown_channel: () => 'قناة غير معروفة.',
   unknown_provider: () => 'مزود الخدمة غير معروف في الإعدادات.',

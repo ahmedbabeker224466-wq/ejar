@@ -45,12 +45,82 @@
           <span class="badge badge--bill-<%= __(b.status === 'ok' ? 'success' : (b.status === 'running' ? 'warning' : 'danger')) %>"><%= __(b.status === 'ok' ? __('ناجحة') : (b.status === 'running' ? __('جارية') : __('فشلت'))) %></span>
           <span class="muted"><%= __(b.trigger_kind === 'manual' ? __('يدوية') : __('مجدولة')) %></span>
         </div>
-        <div class="item__meta"><%= __(sizeText(b.size_bytes)) %> · <%= __(ageText(b.created_at)) %><% if (b.tables_count) { %> · <%= __(b.tables_count) %> <%= __("جدولاً") %><% } %><% if (b.error_code) { %> · <%= __("رمز الخطأ") %> <span dir="ltr"><%= __(b.error_code) %></span><% } %></div>
+        <div class="item__meta"><%= __(sizeText(b.size_bytes)) %> · <%= __(ageText(b.created_at)) %><% if (b.offsite_status) { %> · <span class="badge badge--bill-<%= b.offsite_status === 'ok' ? 'success' : 'danger' %>"><%= __(b.offsite_status === 'ok' ? 'مرفوعة خارجياً' : 'لم تُرفع خارجياً') %></span><% } %><% if (b.tables_count) { %> · <%= __(b.tables_count) %> <%= __("جدولاً") %><% } %><% if (b.error_code) { %> · <%= __("رمز الخطأ") %> <span dir="ltr"><%= __(b.error_code) %></span><% } %></div>
         <% if (b.sha256) { %><div class="item__meta" dir="ltr">sha256: <%= __(b.sha256) %></div><% } %>
       </li>
     <% }) %>
   </ul>
   <% if (!backups.length) { %><p class="empty-state"><%= __("لا توجد نسخ بعد.") %></p><% } %>
+</section>
+
+
+<section class="card" id="offsite">
+  <h2><%= __("التخزين الخارجي للنسخ") %></h2>
+  <p class="muted"><%= __("بعد كل نسخة ناجحة تُرفع نسخة مشفّرة إلى تخزين خارجي، فلا تضيع البيانات إن تعطّل الخادم. يعمل مع Cloudflare R2 أو Backblaze B2 أو Amazon S3.") %></p>
+  <p>
+    <span class="badge badge--bill-<%= offsite.configured ? 'success' : 'warning' %>"><%= __(offsite.configured ? 'مفعّل' : 'غير مضبوط') %></span>
+    <% const lastUp = backups.find(function (b) { return b.offsite_status; }); %>
+    <% if (lastUp) { %><span class="muted"><%= __("آخر رفع:") %> <%= __(lastUp.offsite_status === 'ok' ? 'ناجح' : offsiteExplain(lastUp.offsite_error)) %> · <%= __(ageText(lastUp.created_at)) %></span><% } %>
+  </p>
+  <% if (offsiteTest) { %>
+    <div class="flash flash--<%= offsiteTest.ok ? 'success' : 'danger' %>" role="status"><%= __(offsiteTest.ok ? 'نجح الاتصال: رُفع ملف تجريبي صغير إلى الحاوية.' : offsiteExplain(offsiteTest.error)) %></div>
+  <% } %>
+  <form method="post" action="/admin/ops/offsite" novalidate>
+    <div class="form-grid">
+      <div class="field">
+        <label for="os-endpoint"><%= __("عنوان التخزين") %></label>
+        <input id="os-endpoint" name="endpoint" class="input" dir="ltr" maxlength="200" placeholder="https://ACCOUNT.r2.cloudflarestorage.com" value="<%= offsiteValues.endpoint || '' %>" <%- offsiteErrors.endpoint ? 'aria-invalid="true"' : '' %>>
+        <% if (offsiteErrors.endpoint) { %><p class="field-error"><%= __(offsiteErrors.endpoint) %></p><% } %>
+      </div>
+      <div class="field">
+        <label for="os-bucket"><%= __("اسم الحاوية") %></label>
+        <input id="os-bucket" name="bucket" class="input" dir="ltr" maxlength="63" placeholder="mi3aad-backups" value="<%= offsiteValues.bucket || '' %>" <%- offsiteErrors.bucket ? 'aria-invalid="true"' : '' %>>
+        <% if (offsiteErrors.bucket) { %><p class="field-error"><%= __(offsiteErrors.bucket) %></p><% } %>
+      </div>
+      <div class="field">
+        <label for="os-region"><%= __("المنطقة") %></label>
+        <input id="os-region" name="region" class="input" dir="ltr" maxlength="30" placeholder="auto" value="<%= offsiteValues.region || 'auto' %>" <%- offsiteErrors.region ? 'aria-invalid="true"' : '' %>>
+        <p class="field-hint"><%= __("في R2 اكتب auto، وفي B2 وS3 اكتب منطقة الحاوية.") %></p>
+        <% if (offsiteErrors.region) { %><p class="field-error"><%= __(offsiteErrors.region) %></p><% } %>
+      </div>
+      <div class="field">
+        <label for="os-prefix"><%= __("المجلد داخل الحاوية") %></label>
+        <input id="os-prefix" name="prefix" class="input" dir="ltr" maxlength="60" value="<%= offsiteValues.prefix || 'mi3aad' %>" <%- offsiteErrors.prefix ? 'aria-invalid="true"' : '' %>>
+        <% if (offsiteErrors.prefix) { %><p class="field-error"><%= __(offsiteErrors.prefix) %></p><% } %>
+      </div>
+      <div class="field">
+        <label for="os-key"><%= __("معرّف مفتاح الوصول") %></label>
+        <input id="os-key" name="access_key_id" class="input" dir="ltr" maxlength="128" autocomplete="off" value="<%= offsiteValues.accessKeyId || '' %>" <%- offsiteErrors.access_key_id ? 'aria-invalid="true"' : '' %>>
+        <% if (offsiteErrors.access_key_id) { %><p class="field-error"><%= __(offsiteErrors.access_key_id) %></p><% } %>
+      </div>
+      <div class="field">
+        <label for="os-secret"><%= __("المفتاح السري") %></label>
+        <input id="os-secret" name="secret_access_key" class="input" type="password" dir="ltr" maxlength="128" autocomplete="new-password" placeholder="<%= offsite.hasSecret ? __('مضبوط ✓ (اتركه فارغاً للإبقاء عليه)') : '' %>" <%- offsiteErrors.secret_access_key ? 'aria-invalid="true"' : '' %>>
+        <% if (offsiteErrors.secret_access_key) { %><p class="field-error"><%= __(offsiteErrors.secret_access_key) %></p><% } %>
+      </div>
+    </div>
+    <div class="field">
+      <label for="os-reason"><%= __("السبب") %></label>
+      <input id="os-reason" name="reason" class="input" maxlength="200" placeholder="<%= __("لماذا تغيّر الإعدادات؟") %>" required>
+    </div>
+    <div class="button-row">
+      <button type="submit" class="btn btn--success"><%= __("حفظ وتفعيل") %></button>
+      <% if (offsite.configured) { %><button type="submit" name="intent" value="remove" class="btn btn--danger"><%= __("إيقاف التخزين الخارجي") %></button><% } %>
+    </div>
+  </form>
+  <% if (offsite.configured) { %>
+    <form method="post" action="/admin/ops/offsite/test" class="inline-form"><button type="submit" class="btn btn--secondary"><%= __("اختبار الاتصال") %></button></form>
+  <% } %>
+  <details class="adv-form">
+    <summary><%= __("كيف أنشئ الحاوية والمفاتيح؟") %></summary>
+    <ol>
+      <li><%= __("في Cloudflare افتح R2 وأنشئ حاوية باسم مثل mi3aad-backups.") %></li>
+      <li><%= __("من «Manage R2 API Tokens» أنشئ مفتاحاً بصلاحية الكتابة على هذه الحاوية فقط، وانسخ المعرّف والمفتاح السري.") %></li>
+      <li><%= __("انسخ عنوان S3 للحساب (ينتهي بـ r2.cloudflarestorage.com) والصقه هنا مع اسم الحاوية.") %></li>
+      <li><%= __("في إعدادات الحاوية أضف قاعدة حذف تلقائي للملفات الأقدم من 90 يوماً.") %></li>
+      <li><%= __("احفظ ثم اضغط «اختبار الاتصال».") %></li>
+    </ol>
+  </details>
 </section>
 
 <section class="card">

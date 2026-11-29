@@ -49,15 +49,23 @@
     </figure>
   </div>
 </section>
-<% if (showcase && showcase.total) { %>
-  <section class="mk-listings" aria-label="<%= __("عقارات متاحة للإيجار") %>">
-    <div class="mk-wrap">
-      <%- include('_prow', { rowId: 'home-listings', heading: __('عقارات متاحة للإيجار الآن'), rows: showcase.topRated, moreHref: '/listings' }) %>
-    </div>
-  </section>
-  <script src="<%= assetUrl('/js/carousel.js') %>" defer></script>
-  <script src="<%= assetUrl('/js/favorites.js') %>" defer></script>
-<% } %>
+<section class="mk-sec" id="pain" aria-labelledby="pain-title">
+  <div class="mk-wrap">
+    <div class="mk-head"><h2 id="pain-title"><%= __(t('pain.title')) %></h2><p><%= __(t('pain.lead')) %></p></div>
+    <ul class="mk-pain">
+      <% [1, 2, 3].forEach(function (i) { %><li><span class="mk-pain__n"><%= i %></span><h3><%= __(t('pain.' + i + '.t')) %></h3><p><%= __(t('pain.' + i + '.p')) %></p></li><% }) %>
+    </ul>
+  </div>
+</section>
+
+<section class="mk-sec mk-sec--alt" id="steps" aria-labelledby="steps-title">
+  <div class="mk-wrap">
+    <div class="mk-head"><h2 id="steps-title"><%= __(t('steps.title')) %></h2></div>
+    <ol class="mk-steps">
+      <% [1, 2, 3].forEach(function (i) { %><li><b><%= i %></b><h3><%= __(t('steps.' + i + '.t')) %></h3><p><%= __(t('steps.' + i + '.p')) %></p></li><% }) %>
+    </ol>
+  </div>
+</section>
 
 <section class="mk-sec" id="features" aria-labelledby="features-title">
   <div class="mk-wrap">
@@ -123,6 +131,25 @@
     <p class="mk-tl__note"><%= __(t('tl.note')) %></p>
   </div>
 </section>
+
+<section class="mk-sec" id="why" aria-labelledby="why-title">
+  <div class="mk-wrap">
+    <div class="mk-head"><h2 id="why-title"><%= __(t('why.title')) %></h2></div>
+    <ul class="mk-why">
+      <% [1, 2, 3, 4].forEach(function (i) { %><li><h3><%= __(t('why.' + i + '.t')) %></h3><p><%= __(t('why.' + i + '.p')) %></p></li><% }) %>
+    </ul>
+  </div>
+</section>
+
+<% if (showcase && showcase.total >= 6) { %>
+  <section class="mk-listings" aria-label="<%= __("عقارات متاحة للإيجار") %>">
+    <div class="mk-wrap">
+      <%- include('_prow', { rowId: 'home-listings', heading: __('عقارات متاحة للإيجار الآن'), rows: showcase.topRated, moreHref: '/listings' }) %>
+    </div>
+  </section>
+  <script src="<%= assetUrl('/js/carousel.js') %>" defer></script>
+  <script src="<%= assetUrl('/js/favorites.js') %>" defer></script>
+<% } %>
 
 <% if (plans.length) { const price = (h) => String(fmt(h)).replace(/\.00$/, ''); %>
 <section class="mk-sec" id="pricing" aria-labelledby="home-pricing-title">

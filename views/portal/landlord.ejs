@@ -54,6 +54,7 @@
     <p class="pt-clear"><%- picon('check') %> <span><%= __("لا يوجد ما يحتاج قراراً منك الآن. سنعرض هنا العقود التي يقترب موعد قرارها والدفعات التي تحتاج تأكيدك.") %></span></p>
   <% } %>
 </section>
+<%- include('../partials/device-card', { optional: true }) %>
 
 <% if (frozen) { %>
   <p class="pt-note pt-note--warn"><%- picon('info') %> <span><%= __("الإيجار مجمّد في الرياض حتى") %> <span dir="ltr"><%= __(frozen) %></span>: <%= __("لا يمكن رفع الإيجار عند التجديد.") %></span></p>

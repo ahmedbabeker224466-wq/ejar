@@ -541,7 +541,7 @@ test('personal settings: channels and quiet hours saved; WhatsApp by login phone
   const ok = await http.request('/settings/notifications', { method: 'POST', cookie: p.cookie, form: { email: 'me@example.sa', whatsapp: '1', quiet_start: '22:00', quiet_end: '07:00' } });
   assert.equal(ok.status, 302);
   const prefs = await notifications.prefsFor(db.pool, p.user.id);
-  assert.deepEqual(prefs.channels, { email: false, whatsapp: true, telegram: false });
+  assert.deepEqual(prefs.channels, { email: false, whatsapp: true, telegram: false, push: false });
   assert.equal(prefs.quietStart, '22:00');
   assert.equal((await http.userByPhone(phone(60))).email, 'me@example.sa');
 

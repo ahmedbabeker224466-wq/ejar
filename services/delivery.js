@@ -16,6 +16,7 @@ const email = require('./channels/email');
 const tr = require('./tr');
 const whatsapp = require('./channels/whatsapp');
 const telegram = require('./channels/telegram');
+const webPush = require('./webPush');
 const { toE164 } = require('../utils/phone');
 const { explain } = require('./deliveryReasons');
 const logger = require('../utils/logger');
@@ -35,12 +36,13 @@ async function contactsFor(pool, userId) {
  * Sends one message on one channel to one person. officeChannel is the
  * decrypted office settings for WhatsApp / Telegram (or null).
  */
-async function sendOne({ channel, user, contacts, officeChannel, title: titleAr, body: bodyAr }) {
+async function sendOne({ channel, user, contacts, officeChannel, title: titleAr, body: bodyAr, pool = null, link = null, urgent = false }) {
   // Each person gets the message in their own language (users.locale).
   const lang = user && user.locale === 'en' ? 'en' : 'ar';
   const title = tr.translate(lang, titleAr);
   const body = tr.translate(lang, bodyAr);
   if (channel === 'email') return email.send({ to: user.email, subject: title, text: body });
+  if (channel === 'push') return webPush.sendToUser(pool, user.user_id, { title, body, link, urgent });
   if (channel === 'whatsapp') {
     if (!officeChannel) return { ok: false, error: 'channel_not_configured', skip: true };
     const to = contacts.whatsapp_verified_at && contacts.whatsapp_e164 ? contacts.whatsapp_e164 : null;
@@ -57,7 +59,7 @@ async function sendOne({ channel, user, contacts, officeChannel, title: titleAr,
 function officeChannelLoader(pool) {
   const cache = new Map();
   return async (officeId, channel) => {
-    if (!officeId || channel === 'email') return null;
+    if (!officeId || channel === 'email' || channel === 'push') return null;
     const key = `${officeId}:${channel}`;
     if (!cache.has(key)) {
       try {
@@ -104,7 +106,7 @@ async function deliverPending({ pool, now = new Date(), limit = 100 }) {
     let attempts = 1;
     try {
       const [[row]] = await pool.query(
-        `SELECT d.channel, d.attempts, n.user_id, n.office_id, n.kind, n.title, n.body, u.email, u.is_active, u.locale
+        `SELECT d.channel, d.attempts, n.user_id, n.office_id, n.kind, n.title, n.body, n.link, u.email, u.is_active, u.locale
            FROM delivery_log d JOIN notifications n ON n.id = d.notification_id JOIN users u ON u.id = n.user_id
           WHERE d.id = ?`,
         [id],
@@ -121,7 +123,9 @@ async function deliverPending({ pool, now = new Date(), limit = 100 }) {
           contacts: await contactsFor(pool, row.user_id),
           officeChannel: await loadOffice(row.office_id, row.channel),
           title: row.title,
-          body: withDisclaimer(row.body),
+          body: row.channel === 'push' ? row.body : withDisclaimer(row.body),
+          pool,
+          link: row.link,
         });
       }
       state = nextState(result, attempts, now);

@@ -684,3 +684,19 @@ textarea.mk-input { min-height: 150px; resize: vertical; }
 .ab-cta__actions { display: flex; gap: 12px; flex-wrap: wrap; }
 @media (max-width: 960px) { .ab-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .ab-grid--4, .ab-grid--3 { grid-template-columns: 1fr; } .ab-story { padding: 24px 20px; } .ab-cta { padding: 24px 20px; } }
+
+/* Office-first home: the problem and why Mi3aad */
+.mk-pain { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.mk-pain li { background: var(--mk-white); border: 1px solid var(--mk-line); border-radius: var(--mk-radius); padding: 28px; }
+.mk-pain__n { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #fdeeec; color: #a12b22; font-weight: 700; margin-block-end: 16px; }
+.mk-pain h3 { font-size: 20px; margin-block-end: 8px; }
+.mk-pain p { color: var(--mk-ink-2); }
+.mk-why { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.mk-why li { border-top: 3px solid var(--mk-deep); padding-top: 18px; }
+.mk-why h3 { font-size: 18px; margin-block-end: 6px; }
+.mk-why p { color: var(--mk-ink-2); font-size: 15px; }
+@media (max-width: 900px) {
+  .mk-pain { grid-template-columns: 1fr; gap: 14px; }
+  .mk-why { grid-template-columns: 1fr 1fr; gap: 22px; }
+}
+@media (max-width: 520px) { .mk-why { grid-template-columns: 1fr; } }

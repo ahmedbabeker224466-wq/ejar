@@ -10,7 +10,7 @@
 const { afterQuietHours, isValidClock } = require('./contractDates');
 
 const DISCLAIMER = 'تطبيق خاص غير تابع لمنصة إيجار، والتواريخ للتذكير فقط';
-const CHANNELS = ['email', 'whatsapp', 'telegram'];
+const CHANNELS = ['email', 'whatsapp', 'telegram', 'push'];
 const DEFAULT_QUIET = { start: '21:00', end: '08:00' };
 const PAGE_SIZE = 20;
 
@@ -140,7 +140,12 @@ async function enqueueDeliveries(pool, { notificationId, userId, officeId = null
   // Whole seconds: DATETIME rounds fractions, which could push "now" past the next run.
   const exact = urgent ? now : afterQuietHours(now, prefs.quietStart, prefs.quietEnd);
   const at = new Date(Math.floor(exact.getTime() / 1000) * 1000);
-  const channels = CHANNELS.filter((c) => prefs.channels[c] && !prefs.optOuts.has(`${c}:${kind}`));
+  let channels = CHANNELS.filter((c) => prefs.channels[c] && !prefs.optOuts.has(`${c}:${kind}`));
+  // Push only for a person with at least one device; otherwise there is nothing to skip.
+  if (channels.includes('push')) {
+    const [[device]] = await pool.query('SELECT id FROM push_subscriptions WHERE user_id = ? LIMIT 1', [userId]);
+    if (!device) channels = channels.filter((c) => c !== 'push');
+  }
   for (const channel of channels) {
     await pool.query(
       `INSERT IGNORE INTO delivery_log (notification_id, office_id, channel, status, next_retry_at)

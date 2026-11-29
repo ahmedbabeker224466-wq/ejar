@@ -258,6 +258,26 @@ async function createUnit(pool, officeId, { fields, actorId, ip }) {
   });
 }
 
+/**
+ * Creates one unit inside a transaction the caller already holds (the contract
+ * form's "new unit"). The caller locked the office row first; the unit limit is
+ * counted here with the same locking read.
+ */
+async function createUnitInTransaction(scoped, officeId, { body, actorId, ip }) {
+  const { values, errors } = validateUnitFields(body);
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const reserve = await reserveUnits(scoped, 1);
+  if (!reserve.ok) return { ok: false, limit: reserve.message };
+  const links = await checkLinks(scoped, { landlordId: values.landlord_id, buildingId: null });
+  if (!links.ok) return links;
+  const row = unitRow(values, links.building);
+  const id = await scoped.insert('units', row);
+  await auditLog(scoped, actorId, officeId, 'unit.create', 'unit', id, null, {
+    label: row.label, landlord_id: row.landlord_id, building_id: null, status: 'vacant', from: 'contract_form',
+  }, ip);
+  return { ok: true, id };
+}
+
 /** Creates `count` units in one transaction, or none. Same results as createUnit, with ids. */
 async function createUnitsBulk(pool, officeId, { fields, actorId, ip }) {
   return withTransaction(pool, async (conn) => {
@@ -450,6 +470,7 @@ async function unitCounts(pool, officeId) {
 }
 
 module.exports = {
+  createUnitInTransaction,
   UNIT_SORTS,
   PAGE_SIZE,
   BULK_MAX,

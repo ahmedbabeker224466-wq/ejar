@@ -171,6 +171,7 @@ async function formOptions(req) {
     ),
     cities: SAUDI_CITIES,
     frequencies: contracts.FREQUENCY_LABELS,
+    unitTypes: require('../services/units').UNIT_TYPES,
   };
 }
 
@@ -178,7 +179,9 @@ function formValues(body = {}) {
   const pick = (f) => String(body[f] ?? '').slice(0, 120);
   return {
     landlord_id: parseId(body.landlord_id),
-    unit_id: parseId(body.unit_id),
+    unit_id: body.unit_id === 'new' ? 'new' : parseId(body.unit_id),
+    new_unit_label: pick('new_unit_label'),
+    new_unit_type: pick('new_unit_type') || 'apartment',
     contract_number: pick('contract_number'),
     tenant_label: pick('tenant_label'),
     start_date: pick('start_date'),

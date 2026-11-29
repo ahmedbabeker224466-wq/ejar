@@ -87,6 +87,7 @@
       <a href="/tenant/contracts/<%= __(c.id) %>/receipt" class="pt-quick__item"><%- picon('receipt') %><span><%= __("كشف الدفعات") %></span></a>
       <a href="/tenant/contracts/<%= __(c.id) %>/calendar.ics" class="pt-quick__item"><%- picon('clock') %><span><%= __("أضف المواعيد لتقويمك") %></span></a>
     </nav>
+    <% if (contracts[0] === view) { %><%- include('../partials/device-card', { optional: true }) %><% } %>
 
     <section class="card pt-section">
       <div class="pt-section__head">
