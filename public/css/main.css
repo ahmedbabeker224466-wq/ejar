@@ -3157,3 +3157,6 @@ html[dir='ltr'] .office-body dd[dir='rtl'] { text-align: left; }
 .auth-switch__btn { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 9px; font-weight: 700; font-size: .95rem; color: #3b4660; text-decoration: none; text-align: center; padding: 6px 10px; }
 .auth-switch__btn:hover { color: #0f1d45; background: rgba(255, 255, 255, .6); }
 .auth-switch__btn.is-on { background: #fff; color: #1b6af5; box-shadow: 0 1px 3px rgba(15, 29, 69, .12); }
+.auth-first { background: #eef4ff; border: 1px solid #d6e3fb; border-radius: 14px; padding: 16px; margin: 0 0 var(--space-3, 14px); }
+.auth-first__q { margin: 0 0 4px; font-weight: 800; color: #0f1d45; font-size: 1.05rem; }
+.auth-first__a { margin: 0 0 12px; color: #3b4660; font-size: .95rem; line-height: 1.6; }

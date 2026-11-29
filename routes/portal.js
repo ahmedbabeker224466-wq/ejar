@@ -108,6 +108,7 @@ function renderJoin(req, res, { status = 200, error = null, code = '', email = '
   const refused = Boolean(req.user && joins.OFFICE_ROLES.has(req.user.role));
   res.locals.layout = 'layouts/site';
   res.locals.mkStd = true;
+  res.locals.loginAs = 'member';
   return res.status(status).render('portal/join', {
     title: 'الانضمام برمز',
     signedIn: Boolean(req.user),

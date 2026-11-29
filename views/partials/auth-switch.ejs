@@ -1,0 +1,5 @@
+<%# Office / landlord-tenant switch on the sign-in and join pages. %>
+<nav class="auth-switch" aria-label="<%= __("نوع الحساب") %>">
+  <a href="/login<%= __(locals.next ? '?next=' + encodeURIComponent(next) : '') %>" class="auth-switch__btn<%= __(locals.loginAs !== 'member' ? ' is-on' : '') %>"<%- locals.loginAs !== 'member' ? ' aria-current="page"' : '' %>><%= __("مكتب عقار") %></a>
+  <a href="/login?as=member<%= __(locals.next ? '&next=' + encodeURIComponent(next) : '') %>" class="auth-switch__btn<%= __(locals.loginAs === 'member' ? ' is-on' : '') %>"<%- locals.loginAs === 'member' ? ' aria-current="page"' : '' %>><%= __("مالك أو مستأجر") %></a>
+</nav>

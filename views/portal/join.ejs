@@ -1,5 +1,6 @@
 <div class="auth-split">
 <section class="auth card">
+  <% if (!signedIn) { %><%- include('../partials/auth-switch') %><% } %>
   <div class="auth__icon" aria-hidden="true"><%- include('../partials/brand-mark', { bid: 'j' }) %></div>
   <h1><%= __("الانضمام برمز الدعوة") %></h1>
   <% if (!signedIn && locals.guestByEmail) { %>
@@ -20,7 +21,7 @@
       <button type="submit" class="btn btn--primary btn--block btn--large"><%= __("متابعة") %></button>
     </form>
     <div class="auth__divider"><span><%= __("أو") %></span></div>
-    <a href="/login?next=/join" class="btn btn--outline btn--block"><%= __("لديك حساب؟ سجّل الدخول") %></a>
+    <a href="/login?as=member" class="btn btn--outline btn--block"><%= __("دخلت من قبل؟ ادخل ببريدك") %></a>
   <% } else if (!signedIn) { %>
     <p class="lead"><%= __("أرسل لك مكتب العقار رمزاً من 8 خانات لتتابع عقارك أو عقد إيجارك. سجّل الدخول برقم جوالك أولاً، ثم أدخل الرمز.") %></p>
     <a href="/login?next=/join" class="btn btn--primary btn--block btn--large"><%= __("سجّل الدخول برقم الجوال") %></a>

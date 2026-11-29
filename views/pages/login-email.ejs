@@ -1,12 +1,7 @@
 <div class="auth-split">
 <section class="auth card">
   <% if (intent === 'register') { %><%- include('../partials/signup-steps', { step: 1 }) %><% } %>
-  <% if (intent === 'login') { %>
-  <nav class="auth-switch" aria-label="<%= __("نوع الحساب") %>">
-    <a href="/login<%= __(locals.next ? '?next=' + encodeURIComponent(next) : '') %>" class="auth-switch__btn<%= __(locals.loginAs !== 'member' ? ' is-on' : '') %>"<%- locals.loginAs !== 'member' ? ' aria-current="page"' : '' %>><%= __("مكتب عقار") %></a>
-    <a href="/login?as=member<%= __(locals.next ? '&next=' + encodeURIComponent(next) : '') %>" class="auth-switch__btn<%= __(locals.loginAs === 'member' ? ' is-on' : '') %>"<%- locals.loginAs === 'member' ? ' aria-current="page"' : '' %>><%= __("مالك أو مستأجر") %></a>
-  </nav>
-  <% } %>
+  <% if (intent === 'login') { %><%- include('../partials/auth-switch') %><% } %>
   <div class="auth__icon" aria-hidden="true">
     <%- include('../partials/brand-mark', { bid: 'a' }) %>
   </div>
@@ -17,6 +12,14 @@
     <div class="flash flash--danger" role="alert"><%= __(error) %></div>
   <% } %>
 
+  <% if (locals.loginAs === 'member' && intent === 'login') { %>
+  <div class="auth-first">
+    <p class="auth-first__q"><%= __("أول مرة تدخل؟") %></p>
+    <p class="auth-first__a"><%= __("اكتب رمز الدعوة الذي أرسله لك مكتب العقار، ثم بريدك أو جوالك للتحقق.") %></p>
+    <a href="/join" class="btn btn--primary btn--block btn--large"><%= __("ابدأ برمز الدعوة") %></a>
+  </div>
+  <div class="auth__divider"><span><%= __("دخلت من قبل؟") %></span></div>
+  <% } %>
   <form method="post" action="/login/email" novalidate>
     <% if (locals.loginAs === 'member') { %><input type="hidden" name="as" value="member"><% } %>
     <input type="hidden" name="intent" value="<%= __(intent) %>">
@@ -42,11 +45,10 @@
     <button type="submit" class="btn btn--primary btn--block btn--large"><%= __(button) %></button>
   </form>
 
-  <div class="auth__divider"><span><%= __("أو") %></span></div>
+  <% if (locals.loginAs !== 'member' || intent !== 'login') { %><div class="auth__divider"><span><%= __("أو") %></span></div><% } %>
   <% if (intent === 'register') { %>
     <a href="/login" class="btn btn--outline btn--block"><%= __("لديك حساب؟ سجّل الدخول") %></a>
   <% } else if (locals.loginAs === 'member') { %>
-    <a href="/join" class="btn btn--outline btn--block"><%= __("وصلك رمز دعوة من مكتبك؟ اربط حسابك") %></a>
   <% } else { %>
     <a href="/register" class="btn btn--outline btn--block"><%= __("مكتب عقار جديد؟ سجّل مكتبك") %></a>
   <% } %>
