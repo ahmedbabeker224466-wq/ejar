@@ -3151,3 +3151,9 @@ html[dir='ltr'] .office-body dd[dir='rtl'] { text-align: left; }
 
 .office-body .item-list :is(.item__title a, a.item__title):hover { text-decoration: none; color: inherit; }
 .publish-form { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; } .publish-ack { font-size: .88rem; max-width: 520px; align-items: flex-start; }
+
+/* Sign-in: office / landlord-tenant switch */
+.auth-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 var(--space-4, 20px); background: #eef2f8; border-radius: 12px; }
+.auth-switch__btn { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 9px; font-weight: 700; font-size: .95rem; color: #3b4660; text-decoration: none; text-align: center; padding: 6px 10px; }
+.auth-switch__btn:hover { color: #0f1d45; background: rgba(255, 255, 255, .6); }
+.auth-switch__btn.is-on { background: #fff; color: #1b6af5; box-shadow: 0 1px 3px rgba(15, 29, 69, .12); }

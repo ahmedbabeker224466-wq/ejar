@@ -131,6 +131,21 @@ async function finishLogin(req, res, user, next = null) {
 // '/login' also covers '/login/verify', '/login/2fa' and the other steps.
 router.use(['/login', '/logout', '/logout-all', '/register'], noStore, sameOrigin);
 
+// Who the sign-in page speaks to: real-estate offices (default) or landlords
+// and tenants (?as=member). Same accounts and codes either way; only the
+// wording, the switch and the bottom button differ.
+router.use(['/login'], (req, res, next) => {
+  const as = (req.query && req.query.as) || (req.body && req.body.as);
+  res.locals.loginAs = as === 'member' ? 'member' : 'office';
+  next();
+});
+
+const MEMBER_LOGIN = {
+  heading: 'دخول المالك والمستأجر',
+  email: 'اكتب البريد الإلكتروني الذي ربطت به حسابك، وسنرسل إليه رمز دخول من 6 أرقام.',
+  phone: 'أدخل رقم الجوال الذي ربطت به حسابك، وسنرسل لك رمز دخول برسالة نصية.',
+};
+
 // The phone page, as "sign in" or as "register your office". Both use the same
 // phone code flow; a new phone ends up at /office/new (auth.homeFor).
 const PHONE_PAGES = {
@@ -160,7 +175,9 @@ const EMAIL_PAGES = {
 function renderEmailPage(res, intent, email, error, status = 200, next = null) {
   const mode = intent === 'register' ? 'register' : 'login';
   const page = EMAIL_PAGES[mode];
-  return res.status(status).render('pages/login-email', { ...page, intent: mode, email, error, next: safeNext(next) });
+  const member = mode === 'login' && res.locals.loginAs === 'member'
+    ? { title: MEMBER_LOGIN.heading, heading: MEMBER_LOGIN.heading, lead: MEMBER_LOGIN.email } : {};
+  return res.status(status).render('pages/login-email', { ...page, ...member, intent: mode, email, error, next: safeNext(next) });
 }
 
 // While email codes can be sent (SMTP configured), /login and /register show the email form.
@@ -175,7 +192,9 @@ function showEmailPage(req) {
 
 function renderPhonePage(res, intent, phone, error, status = 200, next = null) {
   const mode = intent === 'register' ? 'register' : 'login';
-  return res.status(status).render('pages/login', { ...PHONE_PAGES[mode], intent: mode, phone, error, next: safeNext(next) });
+  const member = mode === 'login' && res.locals.loginAs === 'member'
+    ? { title: MEMBER_LOGIN.heading, heading: MEMBER_LOGIN.heading, lead: MEMBER_LOGIN.phone } : {};
+  return res.status(status).render('pages/login', { ...PHONE_PAGES[mode], ...member, intent: mode, phone, error, next: safeNext(next) });
 }
 
 // Step 1: phone number

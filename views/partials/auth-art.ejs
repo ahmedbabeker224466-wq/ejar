@@ -10,10 +10,10 @@
     </g>
   </svg>
   <div class="auth-art__inner">
-    <p class="auth-art__title"><%= __(t('art.title')) %></p>
+    <p class="auth-art__title"><%= __(t(locals.loginAs === 'member' ? 'art.titleMember' : 'art.title')) %></p>
     <div class="auth-art__card">
       <span class="auth-art__mark"><%- include('brand-mark', { bid: 'art' }) %></span>
-      <div><b><%= __(t('art.card')) %> <small><%= __(t('art.cardWhen')) %></small></b><span><%= __(t('art.cardText')) %></span></div>
+      <div><b><%= __(t('art.card')) %> <small><%= __(t('art.cardWhen')) %></small></b><span><%= __(t(locals.loginAs === 'member' ? 'art.cardTextMember' : 'art.cardText')) %></span></div>
     </div>
   </div>
 </aside>

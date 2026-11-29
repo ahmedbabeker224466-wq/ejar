@@ -64,6 +64,18 @@
   </div>
 </section>
 
+<section class="mk-sec mk-sec--alt" id="stories" aria-labelledby="stories-title">
+  <div class="mk-wrap">
+    <div class="mk-head"><h2 id="stories-title"><%= __(t('stories.title')) %></h2><p><%= __(t('stories.lead')) %></p></div>
+    <ul class="mk-stories">
+      <% ['office', 'signed', 'reminder', 'tenant'].forEach(function (k, i) { %><li>
+        <img src="/img/site/story-<%= k %>.webp" alt="<%= __(t('stories.' + k + '.alt')) %>" width="800" height="600" loading="lazy" decoding="async">
+        <div><span class="mk-stories__n"><%= __(i + 1) %></span><h3><%= __(t('stories.' + k + '.t')) %></h3><p><%= __(t('stories.' + k + '.p')) %></p></div>
+      </li><% }) %>
+    </ul>
+  </div>
+</section>
+
 <section class="mk-sec" id="units" aria-labelledby="units-title">
   <div class="mk-wrap">
     <div class="mk-head"><h2 id="units-title"><%= __(t('units.title')) %></h2><p><%= __(t('units.lead')) %></p></div>
