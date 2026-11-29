@@ -1221,3 +1221,15 @@ body.office-body .device-card__ios li { margin-bottom: 4px; }
 body.office-body .device-card__status { margin: 10px 0 0; font-size: .9rem; color: var(--ui-ink-2); }
 body.office-body .device-card__status:empty { display: none; }
 @media (max-width: 760px) { body.office-body .device-card__actions .btn { flex: 1 1 100%; justify-content: center; min-height: 46px; } }
+
+/* Listing photo manager: equal cards, one tidy action row */
+.photo-manager { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+@media (min-width: 700px) { .photo-manager { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
+.photo-manager__item { padding: 0; overflow: hidden; gap: 0; align-content: start; background: #fff; }
+.photo-manager__item img { display: block; width: 100%; max-width: none; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; }
+.photo-manager__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; }
+.photo-manager__actions form { display: contents; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.photo-manager__actions .btn { margin: 0; min-height: 40px; }
+.photo-manager__actions .badge { min-height: 40px; display: inline-flex; align-items: center; padding-inline: 12px; }
+.photo-manager__actions .btn--danger { margin-inline-start: auto; }
+.photo-manager__actions .btn[aria-label] { min-width: 40px; padding-inline: 0; justify-content: center; }

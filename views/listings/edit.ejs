@@ -83,8 +83,8 @@
     <ul class="photo-manager">
       <% photos.forEach(function (p, i) { %>
         <li class="photo-manager__item">
-          <img src="/office/listings/<%= __(listing.id) %>/photos/<%= __(p.id) %>/thumb" alt="<%= __("صورة") %> <%= __(i + 1) %>" width="160" height="120" loading="lazy">
-          <div class="button-row">
+          <img src="/office/listings/<%= __(listing.id) %>/photos/<%= __(p.id) %>/thumb" alt="<%= __("صورة") %> <%= __(i + 1) %>" width="480" height="360" loading="lazy">
+          <div class="photo-manager__actions">
             <% if (p.isCover) { %><span class="badge badge--bill-success"><%= __("الغلاف") %></span><% } else { %>
               <form method="post" action="/office/listings/<%= __(listing.id) %>/photos/<%= __(p.id) %>/cover"><button type="submit" class="btn btn--secondary btn--small"><%= __("اجعلها الغلاف") %></button></form><% } %>
             <% if (i > 0) { %><form method="post" action="/office/listings/<%= __(listing.id) %>/photos/<%= __(p.id) %>/up"><button type="submit" class="btn btn--secondary btn--small" aria-label="<%= __("تقديم") %>">↑</button></form><% } %>
