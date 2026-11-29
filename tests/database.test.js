@@ -78,7 +78,8 @@ test('the required indexes exist', { skip }, async () => {
 
 test('seed is idempotent', { skip }, async () => {
   await seed(db.pool);
-  const count = async (t) => (await db.pool.query(`SELECT COUNT(*) AS n FROM ${t}`))[0][0].n;
+  // Push keys are made lazily by tests running in parallel (tests/webPush.test.js), so they are not counted here.
+  const count = async (t) => (await db.pool.query(`SELECT COUNT(*) AS n FROM ${t}${t === 'settings' ? " WHERE setting_key NOT LIKE 'push.%'" : ''}`))[0][0].n;
   const before = [await count('plans'), await count('message_templates'), await count('settings')];
   const second = await seed(db.pool);
   const after = [await count('plans'), await count('message_templates'), await count('settings')];
