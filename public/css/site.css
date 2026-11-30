@@ -722,13 +722,51 @@ textarea.mk-input { min-height: 150px; resize: vertical; }
   .mk-hero__media { height: 70%; }
 }
 
-/* Stories with people photos (home page) */
-.mk-stories { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-.mk-stories li { background: var(--mk-white); border: 1px solid var(--mk-line); border-radius: var(--mk-radius); overflow: hidden; display: flex; flex-direction: column; }
-.mk-stories img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: #e9edf3; }
-.mk-stories div { padding: 18px 20px 22px; }
-.mk-stories__n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #1b6af5; color: #fff; font-weight: 700; font-size: 14px; margin-bottom: 10px; }
-.mk-stories h3 { margin: 0 0 6px; font-size: 1.05rem; line-height: 1.5; }
-.mk-stories p { margin: 0; color: var(--mk-muted, #4b5565); }
-@media (max-width: 1000px) { .mk-stories { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 600px) { .mk-stories { grid-template-columns: 1fr; gap: 16px; } }
+/* Stories mosaic with people photos (home page) */
+.mk-mosaic { display: grid; grid-template-columns: 1.15fr 1fr 1fr; grid-template-rows: 300px 300px; gap: 14px; }
+.mk-tile { position: relative; margin: 0; border-radius: 18px; overflow: hidden; background: #dfe6f2; }
+.mk-tile--tall { grid-row: span 2; }
+.mk-tile--wide { grid-column: span 2; }
+.mk-tile__img { position: absolute; inset: 0; overflow: hidden; }
+.mk-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(.2, .7, .2, 1); }
+.mk-tile:hover img { transform: scale(1.04); }
+.mk-tile figcaption { position: absolute; inset-inline: 12px; bottom: 12px; background: #fff; border-radius: 12px; padding: 12px 14px; display: grid; gap: 2px; max-width: 360px; box-shadow: 0 6px 20px -10px rgba(15, 29, 69, .45); }
+.mk-tile figcaption b { color: #0f1d45; font-size: 1rem; line-height: 1.45; }
+.mk-tile figcaption span { color: #4b5565; font-size: .9rem; line-height: 1.6; }
+@media (max-width: 900px) {
+  .mk-mosaic { grid-template-columns: 1fr 1fr; grid-template-rows: 380px 260px 260px; }
+  .mk-tile--tall { grid-row: auto; grid-column: span 2; }
+  .mk-tile--wide { grid-column: span 2; }
+}
+@media (max-width: 600px) {
+  .mk-mosaic { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 340px; gap: 12px; }
+  .mk-tile--tall, .mk-tile--wide { grid-column: auto; }
+  .mk-tile--tall { grid-row: auto; }
+}
+
+/* Notification stack on story tiles */
+.mk-notes { position: absolute; inset-inline: 12px; top: 12px; display: grid; justify-items: start; max-width: 320px; }
+.mk-note { grid-area: 1 / 1; display: flex; gap: 10px; align-items: flex-start; width: 100%; background: rgba(255, 255, 255, .97); border-radius: 14px; padding: 10px 12px; box-shadow: 0 10px 28px -14px rgba(15, 29, 69, .55); font-size: .85rem; line-height: 1.55; color: #3b4660; }
+.mk-note__body b { display: flex; justify-content: space-between; gap: 8px; color: #0f1d45; font-size: .85rem; }
+.mk-note__body small { color: #7a849a; font-weight: 500; font-size: .75rem; }
+.mk-note__mark { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: #eef4ff; }
+.mk-note__mark svg { width: 22px; height: 22px; }
+/* Without the script every note but the last is hidden. */
+.mk-note:not(:last-child) { visibility: hidden; }
+
+/* Motion (added by /js/motion.js only when motion is welcome) */
+.has-motion .mk-reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .8s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--d, 0ms); }
+.has-motion .mk-reveal.is-in { opacity: 1; transform: none; }
+.has-motion .mk-tile.mk-reveal { transform: translateY(40px) scale(.98); }
+.has-motion .mk-tile.mk-reveal.is-in { transform: none; }
+.has-motion .mk-tile.mk-reveal img { transform: scale(1.14); transition: transform 1.8s cubic-bezier(.2, .7, .2, 1) calc(var(--d, 0ms) + 100ms); }
+.has-motion .mk-tile.mk-reveal.is-in img { transform: scale(1); }
+.has-motion .mk-tile.mk-reveal.is-in:hover img { transform: scale(1.04); transition-duration: 1.2s; transition-delay: 0s; }
+.has-motion .mk-tile figcaption { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .7s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--d, 0ms) + 450ms); }
+.has-motion .mk-tile.is-in figcaption { opacity: 1; transform: none; }
+.has-motion .mk-note { visibility: visible; opacity: 0; transform: translateY(-18px) scale(.96); transition: opacity .45s ease, transform .55s cubic-bezier(.2, .9, .3, 1.25); pointer-events: none; }
+.has-motion .mk-note.is-on { opacity: 1; transform: none; z-index: 3; }
+.has-motion .mk-note.is-back { opacity: .7; transform: translateY(10px) scale(.93); z-index: 2; }
+.has-motion .mk-note.is-back2 { opacity: .4; transform: translateY(18px) scale(.86); z-index: 1; }
+.has-motion .mk-note.is-on .mk-note__mark { animation: mk-ring .7s ease .15s 1; }
+@keyframes mk-ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }

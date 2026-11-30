@@ -67,12 +67,17 @@
 <section class="mk-sec mk-sec--alt" id="stories" aria-labelledby="stories-title">
   <div class="mk-wrap">
     <div class="mk-head"><h2 id="stories-title"><%= __(t('stories.title')) %></h2><p><%= __(t('stories.lead')) %></p></div>
-    <ul class="mk-stories">
-      <% ['office', 'signed', 'reminder', 'tenant'].forEach(function (k, i) { %><li>
-        <img src="/img/site/story-<%= k %>.webp" alt="<%= __(t('stories.' + k + '.alt')) %>" width="800" height="600" loading="lazy" decoding="async">
-        <div><span class="mk-stories__n"><%= __(i + 1) %></span><h3><%= __(t('stories.' + k + '.t')) %></h3><p><%= __(t('stories.' + k + '.p')) %></p></div>
-      </li><% }) %>
-    </ul>
+    <div class="mk-mosaic" data-mosaic>
+      <% [['reminder', 'mk-tile--tall', 760, 900, ['note60', 'note30', 'note12']], ['office', '', 640, 560, []], ['signed', '', 640, 560, []], ['tenant', 'mk-tile--wide', 1200, 560, ['pay7', 'paid']]].forEach(function (x, i) { %>
+      <figure class="mk-tile <%= x[1] %>" data-d="<%= i * 120 %>">
+        <div class="mk-tile__img"><img src="/img/site/story-<%= x[0] %>.webp" alt="<%= __(t('stories.' + x[0] + '.alt')) %>" width="<%= x[2] %>" height="<%= x[3] %>" loading="lazy" decoding="async"></div>
+        <% if (x[4].length) { %><div class="mk-notes" aria-hidden="true" data-notes>
+          <% x[4].forEach(function (n) { %><div class="mk-note"><span class="mk-note__mark"><%- include('../partials/brand-mark', { bid: 'st' + x[0] + n }) %></span><span class="mk-note__body"><b><%= __(t('art.card')) %> <small><%= __(t('art.cardWhen')) %></small></b><%= __(t('stories.' + x[0] + '.' + n)) %></span></div><% }) %>
+        </div><% } %>
+        <figcaption><b><%= __(t('stories.' + x[0] + '.t')) %></b><span><%= __(t('stories.' + x[0] + '.p')) %></span></figcaption>
+      </figure>
+      <% }) %>
+    </div>
   </div>
 </section>
 
@@ -217,3 +222,4 @@
   </div>
 </section>
 <script src="<%= assetUrl('/js/heroVideo.js') %>" defer></script>
+<script src="<%= assetUrl('/js/motion.js') %>" defer></script>
